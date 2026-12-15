@@ -68,7 +68,7 @@ export type LeadPage = { data: Lead[]; total: number };
 
 export const STATUS_LABEL: Record<LeadStatus, string> = {
   FRESH: 'Fresh',
-  CONTACTED: 'Contacted',
+  CONTACTED: 'Call later',
   NO_RESPONSE: 'No response',
   MEETING: 'Meeting',
   FOLLOW_UP: 'Follow-up',
@@ -80,7 +80,7 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
 
 export const STATUS_HINT: Record<LeadStatus, string> = {
   FRESH: 'New lead, not contacted yet',
-  CONTACTED: 'Spoke to them, no meeting yet',
+  CONTACTED: 'Call them again at a set date and time',
   NO_RESPONSE: 'Tried to reach them, no answer yet',
   MEETING: 'Meeting scheduled',
   FOLLOW_UP: 'Meeting done, deal pending',
@@ -91,6 +91,8 @@ export const STATUS_HINT: Record<LeadStatus, string> = {
 };
 
 export const REASON_REQUIRED: LeadStatus[] = ['NOT_INTERESTED', 'INVALID'];
+/** Call later (CONTACTED) and Follow-up always come with the date and time of the next call. */
+export const FOLLOW_UP_DATE_REQUIRED: LeadStatus[] = ['CONTACTED', 'FOLLOW_UP'];
 export const CLOSED_STATUSES: LeadStatus[] = ['DEAL_CLOSED', 'NOT_INTERESTED', 'INVALID'];
 
 export const statusLabel = (s?: string) => (s && s in STATUS_LABEL ? STATUS_LABEL[s as LeadStatus] : (s ?? '').replace(/_/g, ' '));
@@ -221,7 +223,7 @@ export function setNextAction(id: string, date: Date, note?: string) {
 
 /** Every status move. Backend enforces the rules and returns a readable 422 message if not allowed. */
 /** DEAL_CLOSED also sends the deal (services, due date, notes, advance) — see lib/deal.ts dealPayload. */
-export function changeStatus(id: string, input: { status: LeadStatus; reason?: string } & Partial<ReturnType<typeof dealPayload>>) {
+export function changeStatus(id: string, input: { status: LeadStatus; reason?: string; nextActionDate?: string; nextActionNote?: string } & Partial<ReturnType<typeof dealPayload>>) {
   return api<{ lead: Lead; customerId?: string }>(`/leads/${id}/status`, { method: 'PATCH', body: input });
 }
 

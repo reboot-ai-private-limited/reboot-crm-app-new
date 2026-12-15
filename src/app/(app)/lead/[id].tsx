@@ -47,6 +47,7 @@ import {
   LeadStatus,
   logVisit,
   mapUrl,
+  FOLLOW_UP_DATE_REQUIRED,
   REASON_REQUIRED,
   setNextAction,
   STATUS_HINT,
@@ -90,7 +91,7 @@ const activityTime = (iso: string) =>
   });
 
 const needsDetails = (s: LeadStatus) =>
-  REASON_REQUIRED.includes(s) || s === "DEAL_CLOSED";
+  REASON_REQUIRED.includes(s) || FOLLOW_UP_DATE_REQUIRED.includes(s) || s === "DEAL_CLOSED";
 
 function defaultNextAction(current?: string | null) {
   if (current) {
@@ -309,6 +310,8 @@ export default function LeadDetails() {
     if (needsDetails(s)) {
       setTarget(s);
       setText("");
+      setDate(defaultNextAction());
+      setNow(new Date().getTime());
       setDeal(newDealForm());
       setSheetError("");
       setDetailsStep(true);
@@ -332,6 +335,9 @@ export default function LeadDetails() {
         changeStatus(lead._id, {
           status: target,
           ...(REASON_REQUIRED.includes(target) ? { reason: text.trim() } : {}),
+          ...(FOLLOW_UP_DATE_REQUIRED.includes(target)
+            ? { nextActionDate: date.toISOString(), ...(text.trim() ? { nextActionNote: text.trim() } : {}) }
+            : {}),
           ...(target === "DEAL_CLOSED" ? dealPayload(deal) : {}),
         }),
       target === "DEAL_CLOSED"
@@ -391,7 +397,9 @@ export default function LeadDetails() {
       ? true // checked on submit so the form can say what is missing
       : !!target && REASON_REQUIRED.includes(target)
         ? text.trim().length >= 2
-        : false;
+        : !!target && FOLLOW_UP_DATE_REQUIRED.includes(target)
+          ? date.getTime() > now
+          : false;
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -881,7 +889,7 @@ export default function LeadDetails() {
         title="Schedule follow-up"
       >
         <AppText variant="label" color="textMuted" weight="400">
-          When should you follow up? A new lead becomes Contacted; its status
+          When should you follow up? A new lead becomes Call later; its status
           does not change to Follow-up (that status means a meeting happened).
         </AppText>
         <DateTimeField
@@ -939,6 +947,32 @@ export default function LeadDetails() {
                   and issues one final invoice.
                 </AppText>
               </ScrollView>
+            ) : target && FOLLOW_UP_DATE_REQUIRED.includes(target) ? (
+              <>
+                <AppText variant="label" color="textMuted" weight="400">
+                  {target === "CONTACTED"
+                    ? "When should you call them again?"
+                    : "When is the next follow-up?"}
+                </AppText>
+                <DateTimeField
+                  label="Date and time"
+                  value={date}
+                  onChange={setDate}
+                  minimumDate={new Date(now)}
+                />
+                <Field
+                  label="Note (optional)"
+                  placeholder="e.g. Call after lunch, send pricing…"
+                  multiline
+                  value={text}
+                  onChangeText={setText}
+                />
+                {date.getTime() <= now ? (
+                  <AppText variant="caption" color="danger">
+                    Pick a time in the future.
+                  </AppText>
+                ) : null}
+              </>
             ) : (
               <Field
                 label="Reason"
