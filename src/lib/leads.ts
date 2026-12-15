@@ -95,6 +95,9 @@ export const REASON_REQUIRED: LeadStatus[] = ['NOT_INTERESTED', 'INVALID'];
 export const FOLLOW_UP_DATE_REQUIRED: LeadStatus[] = ['CONTACTED', 'FOLLOW_UP'];
 export const CLOSED_STATUSES: LeadStatus[] = ['DEAL_CLOSED', 'NOT_INTERESTED', 'INVALID'];
 
+/** How a lead's source reads on screen. Old_Data (the old data we imported) is shown as "Imported"; the stored value is unchanged. */
+export const sourceLabel = (s?: string) => (s === 'Old_Data' ? 'Imported' : (s ?? '').replace(/_/g, ' '));
+
 export const statusLabel = (s?: string) => (s && s in STATUS_LABEL ? STATUS_LABEL[s as LeadStatus] : (s ?? '').replace(/_/g, ' '));
 
 /** Leads loaded per request on the Leads screen (infinite scroll). */

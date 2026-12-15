@@ -3,7 +3,7 @@ import { ColorName } from '@/theme';
 
 import { api } from './api';
 import { rupees } from './customers';
-import { fetchFollowUps, Lead, LeadPage } from './leads';
+import { fetchFollowUps, Lead, LeadPage, sourceLabel } from './leads';
 import { fetchMeetings, hostName } from './meetings';
 import { fetchNotifications, timeAgo } from './notifications';
 import { DashboardRow, fetchDashboardRows, ROLE_LABEL } from './reporting';
@@ -124,7 +124,7 @@ async function hotUncontacted(): Promise<ActionResult> {
   const items = res.data.map((l) => ({
     id: l._id,
     title: leadName(l),
-    subtitle: [owner(l), l.source].filter(Boolean).join(' · '),
+    subtitle: [owner(l), sourceLabel(l.source)].filter(Boolean).join(' · '),
     meta: `${daysSince(l.createdAt)}d old`,
     metaTone: 'danger' as ColorName,
     target: leadTarget(l),
@@ -137,7 +137,7 @@ async function poolLeads(): Promise<ActionResult> {
   const items = res.data.map((l) => ({
     id: l._id,
     title: leadName(l),
-    subtitle: [l.priority, l.source, l.city].filter(Boolean).join(' · '),
+    subtitle: [l.priority, sourceLabel(l.source), l.city].filter(Boolean).join(' · '),
     meta: `${daysSince(l.createdAt)}d waiting`,
     metaTone: (l.priority === 'HOT' ? 'danger' : 'warning') as ColorName,
     target: leadTarget(l),

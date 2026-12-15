@@ -50,6 +50,7 @@ import {
   FOLLOW_UP_DATE_REQUIRED,
   REASON_REQUIRED,
   setNextAction,
+  sourceLabel,
   STATUS_HINT,
   statusLabel,
   titleCase,
@@ -480,7 +481,7 @@ export default function LeadDetails() {
             ) : null}
             {lead.source ? (
               <Pill
-                label={`Source: ${lead.source.replace("_", " ")}`}
+                label={`Source: ${sourceLabel(lead.source)}`}
                 tone={["slate", "slateSoft"]}
               />
             ) : null}
