@@ -12,6 +12,7 @@ export const STATUS_TONE: Record<LeadStatus, [ColorName, ColorName]> = {
   DEAL_CLOSED: ['success', 'successSoft'],
   NOT_INTERESTED: ['slate', 'slateSoft'],
   INVALID: ['danger', 'dangerSoft'],
+  DEAD: ['slate', 'slateSoft'],
 };
 
 export const PRIORITY_TONE: Record<LeadPriority, [ColorName, ColorName]> = {

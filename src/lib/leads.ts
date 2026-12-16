@@ -3,7 +3,7 @@ import { dealPayload } from './deal';
 import { getLocation } from './location';
 
 // Mirrors backend ILead + lifecycle (backend/docs/05-LEAD-LIFECYCLE.md).
-export const LEAD_STATUSES = ['FRESH', 'CONTACTED', 'NO_RESPONSE', 'MEETING', 'FOLLOW_UP', 'PROPOSAL', 'DEAL_CLOSED', 'NOT_INTERESTED', 'INVALID'] as const;
+export const LEAD_STATUSES = ['FRESH', 'CONTACTED', 'NO_RESPONSE', 'MEETING', 'FOLLOW_UP', 'PROPOSAL', 'DEAL_CLOSED', 'NOT_INTERESTED', 'INVALID', 'DEAD'] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export type LeadPriority = 'HOT' | 'WARM' | 'COLD';
 
@@ -76,6 +76,7 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
   DEAL_CLOSED: 'Deal closed',
   NOT_INTERESTED: 'Not interested',
   INVALID: 'Invalid',
+  DEAD: 'Dead',
 };
 
 export const STATUS_HINT: Record<LeadStatus, string> = {
@@ -88,12 +89,13 @@ export const STATUS_HINT: Record<LeadStatus, string> = {
   DEAL_CLOSED: 'Won — creates the customer',
   NOT_INTERESTED: 'Customer said no',
   INVALID: 'Wrong, fake or duplicate data',
+  DEAD: 'No answer for 30 days after the proposal',
 };
 
 export const REASON_REQUIRED: LeadStatus[] = ['NOT_INTERESTED', 'INVALID'];
 /** Call later (CONTACTED) and Follow-up always come with the date and time of the next call. */
 export const FOLLOW_UP_DATE_REQUIRED: LeadStatus[] = ['CONTACTED', 'FOLLOW_UP'];
-export const CLOSED_STATUSES: LeadStatus[] = ['DEAL_CLOSED', 'NOT_INTERESTED', 'INVALID'];
+export const CLOSED_STATUSES: LeadStatus[] = ['DEAL_CLOSED', 'NOT_INTERESTED', 'INVALID', 'DEAD'];
 
 /** How a lead's source reads on screen. Old_Data (the old data we imported) is shown as "Imported"; the stored value is unchanged. */
 export const sourceLabel = (s?: string) => (s === 'Old_Data' ? 'Imported' : (s ?? '').replace(/_/g, ' '));

@@ -16,6 +16,8 @@ export type NotificationType =
   | 'MEETING_REMINDER'
   | 'PROPOSAL_VIEWED'
   | 'PROPOSAL_UNSEEN'
+  | 'PROPOSAL_OVERDUE'
+  | 'LEAD_DEAD'
   | 'RENEWAL_DUE'
   | 'SERVICE_EXPIRED';
 
@@ -60,6 +62,8 @@ export const notificationStyle: Record<NotificationType, { icon: IconName; tone:
   MEETING_REMINDER: { icon: 'video', tone: 'purple' },
   PROPOSAL_VIEWED: { icon: 'check', tone: 'success' },
   PROPOSAL_UNSEEN: { icon: 'clock', tone: 'warning' },
+  PROPOSAL_OVERDUE: { icon: 'clock', tone: 'danger' },
+  LEAD_DEAD: { icon: 'x', tone: 'slate' },
   RENEWAL_DUE: { icon: 'refresh', tone: 'warning' },
   SERVICE_EXPIRED: { icon: 'refresh', tone: 'danger' },
 };
