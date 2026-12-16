@@ -9,10 +9,10 @@ import { Button } from '@/components/ui/Button';
 import { Icon, IconName } from '@/components/ui/Icon';
 import { Avatar, Card, Header, Row } from '@/components/ui/layout';
 import { api } from '@/lib/api';
+import { ROLE_LABEL } from '@/lib/reporting';
 import { useAuth } from '@/store/auth';
 import { colors } from '@/theme';
 
-const ROLE_LABEL = { Admin: 'Admin', BusinessAdvisor: 'Business Advisor', FieldSales: 'Field Sales' } as const;
 
 type Me = { email?: string; createdAt?: string };
 

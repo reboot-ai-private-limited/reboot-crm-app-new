@@ -16,6 +16,7 @@ import { EmailDocumentForm } from '@/components/EmailDocumentForm';
 import { CustomerDetails, fetchCustomer, InvoiceStatus, rupees, sendInvoice, sendInvoiceOnWhatsApp, shortDate } from '@/lib/customers';
 import { titleCase } from '@/lib/leads';
 import { dialDigits, formatPhone } from '@/lib/phone';
+import { useAuth } from '@/store/auth';
 import { ColorName, colors } from '@/theme';
 
 const INVOICE_TONE: Record<InvoiceStatus, [ColorName, ColorName]> = {
@@ -72,6 +73,8 @@ function Stat({ label, value, tone }: { label: string; value: string; tone: Colo
 
 export default function CustomerDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  // A Marketer sees the customer and the services, never the money.
+  const showMoney = useAuth().session?.role !== 'Marketer';
   const [data, setData] = useState<CustomerDetails | null>(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -202,10 +205,12 @@ export default function CustomerDetailsScreen() {
           </Row>
         </Card>
 
-        <Row gap={12}>
-          <Stat label="Paid" value={rupees(paid)} tone="success" />
-          <Stat label="Due" value={rupees(due)} tone={due > 0 ? 'warning' : 'textMuted'} />
-        </Row>
+        {showMoney ? (
+          <Row gap={12}>
+            <Stat label="Paid" value={rupees(paid)} tone="success" />
+            <Stat label="Due" value={rupees(due)} tone={due > 0 ? 'warning' : 'textMuted'} />
+          </Row>
+        ) : null}
 
         <Card>
           <InfoRow icon="user" label="Contact" value={customer.contactName} />
@@ -216,7 +221,7 @@ export default function CustomerDetailsScreen() {
           <InfoRow icon="calendar" label="Joined" value={shortDate(customer.joinedDate)} />
         </Card>
 
-        <SectionHeader title={`Services (${services.length})`} link="+ Add service" onPress={() => setSheet('service')} />
+        <SectionHeader title={`Services (${services.length})`} link={showMoney ? '+ Add service' : undefined} onPress={() => setSheet('service')} />
         {services.length === 0 ? (
           <AppText color="textMuted">No services attached yet.</AppText>
         ) : (
@@ -231,23 +236,22 @@ export default function CustomerDetailsScreen() {
                   <Pill label={s.status} tone={SERVICE_TONE[s.status] ?? ['slate', 'slateSoft']} />
                 </Row>
                 <AppText variant="label" color="textMuted" weight="400">
-                  {rupees(s.agreedPrice)}
-                  {s.taxType === 'GST_18' ? ' + 18% GST' : ''}
-                  {expiry ? ` · Expires ${expiry}` : ''}
+                  {showMoney ? `${rupees(s.agreedPrice)}${s.taxType === 'GST_18' ? ' + 18% GST' : ''}${expiry ? ' · ' : ''}` : ''}
+                  {expiry ? `Expires ${expiry}` : ''}
                 </AppText>
               </Card>
             );
           })
         )}
 
-        <SectionHeader title={`Invoices (${invoices.length})`} />
+        {showMoney ? <SectionHeader title={`Invoices (${invoices.length})`} /> : null}
         {invoices.length > 0 ? (
           <AppText variant="caption" color="textSubtle">
             The customer sees a Proforma invoice (number hidden) until it is fully paid, then the Billing invoice.
           </AppText>
         ) : null}
         {invoices.length === 0 ? (
-          <AppText color="textMuted">No invoices yet.</AppText>
+          showMoney && <AppText color="textMuted">No invoices yet.</AppText>
         ) : (
           invoices.map((inv) => {
             const dueDate = shortDate(inv.dueDate);

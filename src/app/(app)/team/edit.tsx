@@ -6,12 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { Field, Header, Segmented } from '@/components/ui/layout';
+import { Field, FilterChips, Header, Segmented } from '@/components/ui/layout';
 import { DetailSkeleton } from '@/components/ui/Skeleton';
 import { EmployeeDetails, EmployeeRole, fetchEmployee, ROLE_LABEL, updateEmployee } from '@/lib/reporting';
 import { colors } from '@/theme';
 
-const ROLES: EmployeeRole[] = ['BusinessAdvisor', 'FieldSales', 'Admin'];
+const ROLES: EmployeeRole[] = ['BusinessAdvisor', 'FieldSales', 'Telecaller', 'Marketer', 'Admin'];
 const STATUSES = ['Active', 'Inactive', 'Terminated'] as const;
 type Status = (typeof STATUSES)[number];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -185,7 +185,7 @@ export default function EditEmployee() {
               <AppText variant="label" color="textMuted">
                 Designation *
               </AppText>
-              <Segmented items={ROLES.map((r) => ROLE_LABEL[r])} value={ROLE_LABEL[role]} onChange={(l) => setRole(ROLES.find((r) => ROLE_LABEL[r] === l) ?? 'BusinessAdvisor')} />
+              <FilterChips items={ROLES.map((r) => ROLE_LABEL[r])} value={ROLE_LABEL[role]} onChange={(l) => setRole(ROLES.find((r) => ROLE_LABEL[r] === l) ?? 'BusinessAdvisor')} />
             </View>
 
             {isDraft ? (

@@ -6,11 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { Field, Header, Segmented } from '@/components/ui/layout';
+import { Field, FilterChips, Header } from '@/components/ui/layout';
 import { createEmployee, EmployeeRole, ROLE_LABEL } from '@/lib/reporting';
 import { colors } from '@/theme';
 
-const ROLES: EmployeeRole[] = ['BusinessAdvisor', 'FieldSales', 'Admin'];
+const ROLES: EmployeeRole[] = ['BusinessAdvisor', 'FieldSales', 'Telecaller', 'Marketer', 'Admin'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Errors = Partial<Record<'fullName' | 'mobile' | 'email', string>>;
@@ -110,7 +110,7 @@ export default function AddEmployee() {
             <AppText variant="label" color="textMuted">
               Role *
             </AppText>
-            <Segmented items={ROLES.map((r) => ROLE_LABEL[r])} value={ROLE_LABEL[role]} onChange={(l) => setRole(ROLES.find((r) => ROLE_LABEL[r] === l) ?? 'BusinessAdvisor')} />
+            <FilterChips items={ROLES.map((r) => ROLE_LABEL[r])} value={ROLE_LABEL[role]} onChange={(l) => setRole(ROLES.find((r) => ROLE_LABEL[r] === l) ?? 'BusinessAdvisor')} />
           </View>
 
           <View style={styles.note}>

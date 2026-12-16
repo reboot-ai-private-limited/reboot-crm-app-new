@@ -45,18 +45,21 @@ function CustomerCard({ customer, onPress }: { customer: CustomerRow; onPress: (
           {services}
         </AppText>
       ) : null}
-      <Row gap={8}>
-        <View style={[styles.chip, { backgroundColor: colors.successSoft }]}>
-          <AppText variant="caption" weight="600" color="success">
-            Paid {rupees(customer.totalPaid)}
-          </AppText>
-        </View>
-        <View style={[styles.chip, { backgroundColor: due ? colors.warningSoft : colors.slateSoft }]}>
-          <AppText variant="caption" weight="600" color={due ? 'warning' : 'slate'}>
-            Due {rupees(customer.totalReceivable)}
-          </AppText>
-        </View>
-      </Row>
+      {/* The server sends no totals to someone who does not see customers' money (a Marketer). */}
+      {customer.totalPaid !== undefined ? (
+        <Row gap={8}>
+          <View style={[styles.chip, { backgroundColor: colors.successSoft }]}>
+            <AppText variant="caption" weight="600" color="success">
+              Paid {rupees(customer.totalPaid)}
+            </AppText>
+          </View>
+          <View style={[styles.chip, { backgroundColor: due ? colors.warningSoft : colors.slateSoft }]}>
+            <AppText variant="caption" weight="600" color={due ? 'warning' : 'slate'}>
+              Due {rupees(customer.totalReceivable)}
+            </AppText>
+          </View>
+        </Row>
+      ) : null}
     </Card>
   );
 }

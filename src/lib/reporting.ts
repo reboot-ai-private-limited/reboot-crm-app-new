@@ -8,7 +8,7 @@ import { api } from './api';
 export type DashboardRow = {
   employeeId: string;
   employeeName: string;
-  role: 'Admin' | 'BusinessAdvisor' | 'FieldSales';
+  role: EmployeeRole;
   mobile: string;
   status: string;
   firstActivity: string | null;
@@ -24,7 +24,7 @@ export type DashboardRow = {
   collectionAmount: number;
 };
 
-export const ROLE_LABEL: Record<string, string> = { Admin: 'Admin', BusinessAdvisor: 'Business Advisor', FieldSales: 'Field Sales' };
+export const ROLE_LABEL: Record<string, string> = { Admin: 'Admin', BusinessAdvisor: 'Business Advisor', FieldSales: 'Field Sales', Telecaller: 'Telecaller', Marketer: 'Marketer' };
 
 export const RANGES = ['Today', 'This month', 'Last 7 days', 'Last 30 days', 'Last month'] as const;
 export type Range = (typeof RANGES)[number];
@@ -85,7 +85,7 @@ export function fetchDashboardRows(start: Date, end: Date) {
   return api<DashboardRow[]>('/reporting/dashboard-table', { query: { startDate: ymd(start), endDate: ymd(end) } });
 }
 
-export type EmployeeRole = 'Admin' | 'BusinessAdvisor' | 'FieldSales';
+export type EmployeeRole = 'Admin' | 'BusinessAdvisor' | 'FieldSales' | 'Telecaller' | 'Marketer';
 
 /** Employee list item from GET /employees (only what the Team screen needs). */
 export type EmployeeOption = { id: string; fullName: string; role: EmployeeRole; status: string; mobile?: string };

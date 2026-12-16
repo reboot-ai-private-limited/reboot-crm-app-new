@@ -13,9 +13,9 @@ import { SingleSelectFilter } from '@/components/ui/SingleSelectFilter';
 import { DashboardRow, fetchDashboardRows, ROLE_LABEL, statusTone } from '@/lib/reporting';
 import { ColorName, colors } from '@/theme';
 
-const TABS = ['All', 'Advisors', 'Field'] as const;
+const TABS = ['All', 'Advisors', 'Field', 'Telecallers', 'Marketers'] as const;
 type Tab = (typeof TABS)[number];
-const TAB_ROLE: Record<Tab, DashboardRow['role'] | null> = { All: null, Advisors: 'BusinessAdvisor', Field: 'FieldSales' };
+const TAB_ROLE: Record<Tab, DashboardRow['role'] | null> = { All: null, Advisors: 'BusinessAdvisor', Field: 'FieldSales', Telecallers: 'Telecaller', Marketers: 'Marketer' };
 
 /** Green from 75%, amber from 50%, red below. */
 function progressTone(pct: number): ColorName {

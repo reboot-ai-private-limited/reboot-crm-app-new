@@ -11,9 +11,10 @@ import { FilterOption, MultiSelectFilter } from '@/components/ui/MultiSelectFilt
 import { Sheet } from '@/components/ui/Sheet';
 import { LeadListSkeleton } from '@/components/ui/Skeleton';
 import { PRIORITY_TONE, statusTone } from '@/components/leads/meta';
+import { api } from '@/lib/api';
 import { CANDIDATE_ROLES, claimLead, fetchLeads, Lead, LEAD_STATUSES, moveLeadsToCandidates, MoveToCandidatesResult, reassignLeads, statusLabel, titleCase } from '@/lib/leads';
 import { dialDigits } from '@/lib/phone';
-import { EmployeeOption, fetchEmployees } from '@/lib/reporting';
+import { EmployeeOption, fetchEmployees, ROLE_LABEL } from '@/lib/reporting';
 import { useAuth } from '@/store/auth';
 import { ColorName, colors } from '@/theme';
 
@@ -43,7 +44,6 @@ function formatDate(iso?: string | null) {
   return isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
-const ROLE_LABEL: Record<string, string> = { Admin: 'Admin', BusinessAdvisor: 'Business Advisor', FieldSales: 'Field Sales' };
 
 /**
  * `now` is captured when the list loads (render must stay pure). In selection mode (Admin) a tick circle shows first and
@@ -123,11 +123,18 @@ export default function LeadsScreen() {
   const [websiteSel, setWebsiteSel] = useState<string[]>([]);
   // Admin → All leads only: show the leads of the selected users.
   const [userSel, setUserSel] = useState<string[]>([]);
-  // Admin: My leads (assigned to the admin), All leads (everyone's), Pool. Employees: My leads, Pool.
+  // The Lead Pool is switched on per person by an Admin; asked for each time, so a change shows without logging in again.
+  const [poolAccess, setPoolAccess] = useState(false);
+  useEffect(() => {
+    api<{ leadPoolAccess?: boolean }>('/employees/me')
+      .then((me) => setPoolAccess(me.leadPoolAccess === true))
+      .catch(() => {});
+  }, []);
+  // Admin: My leads (assigned to the admin), All leads (everyone's), Pool. Employees: My leads, and Pool if switched on.
   const [scope, setScope] = useState<string>(isAdmin ? 'All leads' : 'My leads');
   const pool = scope === 'Pool';
   const allScope = isAdmin && scope === 'All leads';
-  const scopes = isAdmin ? ['My leads', 'All leads', 'Pool'] : ['My leads', 'Pool'];
+  const scopes = isAdmin ? ['My leads', 'All leads', 'Pool'] : poolAccess ? ['My leads', 'Pool'] : ['My leads'];
 
   // The leads loaded so far for the current scope + search (PAGE_SIZE more each time the list is scrolled to the end);
   // the dropdown filters are applied on top of these. `serverTotal` is how many the server has for the scope + search.
