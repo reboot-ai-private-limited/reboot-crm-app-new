@@ -18,6 +18,7 @@ export type NotificationType =
   | 'PROPOSAL_UNSEEN'
   | 'PROPOSAL_OVERDUE'
   | 'LEAD_DEAD'
+  | 'DEAL_CLOSED'
   | 'RENEWAL_DUE'
   | 'SERVICE_EXPIRED';
 
@@ -64,6 +65,7 @@ export const notificationStyle: Record<NotificationType, { icon: IconName; tone:
   PROPOSAL_UNSEEN: { icon: 'clock', tone: 'warning' },
   PROPOSAL_OVERDUE: { icon: 'clock', tone: 'danger' },
   LEAD_DEAD: { icon: 'x', tone: 'slate' },
+  DEAL_CLOSED: { icon: 'check', tone: 'success' },
   RENEWAL_DUE: { icon: 'refresh', tone: 'warning' },
   SERVICE_EXPIRED: { icon: 'refresh', tone: 'danger' },
 };
