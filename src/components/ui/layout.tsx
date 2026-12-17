@@ -202,7 +202,10 @@ export function Field({
   error,
   autoCapitalize,
   large,
+  secure,
 }: {
+  /** Hide the text, for passwords. */
+  secure?: boolean;
   label?: string;
   value: string;
   onChangeText?: (t: string) => void;
@@ -238,6 +241,8 @@ export function Field({
           keyboardType={keyboardType}
           maxLength={maxLength}
           autoCapitalize={autoCapitalize}
+          secureTextEntry={secure}
+          autoCorrect={secure ? false : undefined}
           style={[styles.input, multiline && { textAlignVertical: 'top', height: '100%' }]}
         />
       </View>

@@ -15,10 +15,12 @@ type AuthState = {
   isAdmin: boolean;
   requestOtp: (mobile: string) => Promise<void>;
   verifyOtp: (otp: string) => Promise<void>;
+  loginWithPassword: (userId: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 type Employee = { fullName: string; mobile: string; role: Role };
+type Tokens = { accessToken: string; refreshToken: string };
 
 const SESSION_KEY = 'session';
 const AuthContext = createContext<AuthState | null>(null);
@@ -45,25 +47,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPendingMobile(mobile);
   }, []);
 
-  // POST /auth/verify-otp → tokens, then GET /employees/me for name and role.
+  // Saves the tokens of any sign-in, then GET /employees/me for name and role.
+  const startSession = useCallback(async (tokens: Tokens) => {
+    await SecureStore.setItemAsync(TOKEN_KEYS.access, tokens.accessToken);
+    await SecureStore.setItemAsync(TOKEN_KEYS.refresh, tokens.refreshToken);
+
+    const me = await api<Employee>('/employees/me');
+    const s: Session = { name: me.fullName, mobile: me.mobile, role: me.role };
+    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(s));
+    setSession(s);
+    setStatus('in');
+  }, []);
+
+  const loginWithPassword = useCallback(
+    async (userId: string, password: string) => {
+      await startSession(await api<Tokens>('/auth/login', { method: 'POST', body: { userId, password }, auth: false }));
+    },
+    [startSession],
+  );
+
+  // POST /auth/verify-otp → tokens.
   const verifyOtp = useCallback(
     async (otp: string) => {
       if (!pendingMobile) throw new Error('Enter your mobile number first');
-      const tokens = await api<{ accessToken: string; refreshToken: string }>('/auth/verify-otp', {
-        method: 'POST',
-        body: { mobile: pendingMobile, otp },
-        auth: false,
-      });
-      await SecureStore.setItemAsync(TOKEN_KEYS.access, tokens.accessToken);
-      await SecureStore.setItemAsync(TOKEN_KEYS.refresh, tokens.refreshToken);
-
-      const me = await api<Employee>('/employees/me');
-      const s: Session = { name: me.fullName, mobile: me.mobile, role: me.role };
-      await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(s));
-      setSession(s);
-      setStatus('in');
+      await startSession(await api<Tokens>('/auth/verify-otp', { method: 'POST', body: { mobile: pendingMobile, otp }, auth: false }));
     },
-    [pendingMobile],
+    [pendingMobile, startSession],
   );
 
   const signOut = useCallback(async () => {
@@ -88,8 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, session, pendingMobile, isAdmin: session?.role === 'Admin', requestOtp, verifyOtp, signOut }),
-    [status, session, pendingMobile, requestOtp, verifyOtp, signOut],
+    () => ({ status, session, pendingMobile, isAdmin: session?.role === 'Admin', requestOtp, verifyOtp, loginWithPassword, signOut }),
+    [status, session, pendingMobile, requestOtp, verifyOtp, loginWithPassword, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
