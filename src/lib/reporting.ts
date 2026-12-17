@@ -147,7 +147,7 @@ export function financialYearOf(year: number, month: number) {
   return `${start}-${start + 1}`;
 }
 
-export type MonthlyTarget = { month: number; targetRevenue: number; achievedAmount: number; collectionAmount: number };
+export type MonthlyTarget = { month: number; targetRevenue: number };
 
 /** The saved target of one employee for a month (1–12), or null when none is set. */
 export async function fetchTarget(employeeId: string, year: number, month: number): Promise<MonthlyTarget | null> {
@@ -156,7 +156,7 @@ export async function fetchTarget(employeeId: string, year: number, month: numbe
 }
 
 /** Admin: POST /reporting/targets — creates or replaces the month's target. */
-export function saveTarget(input: { employeeId: string; year: number; month: number; targetRevenue: number; achievedAmount: number; collectionAmount: number }) {
+export function saveTarget(input: { employeeId: string; year: number; month: number; targetRevenue: number }) {
   return api<unknown>('/reporting/targets', {
     method: 'POST',
     body: {
@@ -164,8 +164,6 @@ export function saveTarget(input: { employeeId: string; year: number; month: num
       financialYear: financialYearOf(input.year, input.month),
       month: input.month,
       targetRevenue: input.targetRevenue,
-      achievedAmount: input.achievedAmount,
-      collectionAmount: input.collectionAmount,
     },
   });
 }

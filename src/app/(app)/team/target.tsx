@@ -31,8 +31,6 @@ export default function AddTarget() {
   const [employeeLabel, setEmployeeLabel] = useState('');
   const [monthLabel, setMonthLabel] = useState(months[6].label);
   const [target, setTarget] = useState('');
-  const [achieved, setAchieved] = useState('');
-  const [collection, setCollection] = useState('');
   // Existing target lookup for the chosen employee + month; the form stays hidden until it has answered.
   const [checkedKey, setCheckedKey] = useState<string | null>(null);
   const [existing, setExisting] = useState(false);
@@ -61,8 +59,6 @@ export default function AddTarget() {
       .then((t) => {
         if (!current) return;
         setTarget(t ? String(t.targetRevenue ?? '') : '');
-        setAchieved(t ? String(t.achievedAmount ?? '') : '');
-        setCollection(t ? String(t.collectionAmount ?? '') : '');
         setExisting(!!t);
         setCheckError('');
       })
@@ -90,8 +86,6 @@ export default function AddTarget() {
         year: picked.year,
         month: picked.month,
         targetRevenue: Number(target),
-        achievedAmount: Number(achieved || 0),
-        collectionAmount: Number(collection || 0),
       });
       router.back(); // the Team tab reloads when it comes back into view
     } catch (err) {
@@ -157,8 +151,9 @@ export default function AddTarget() {
                 keyboardType="number-pad"
                 error={touched && !target ? 'Enter a target amount' : undefined}
               />
-              <Field label="Achieved amount (₹), optional" icon="rupee" placeholder="e.g. 50000" value={achieved} onChangeText={(t) => setAchieved(digits(t))} keyboardType="number-pad" />
-              <Field label="Collection amount (₹), optional" icon="rupee" placeholder="e.g. 20000" value={collection} onChangeText={(t) => setCollection(digits(t))} keyboardType="number-pad" />
+              <AppText variant="caption" color="textMuted">
+                Achieved and collection are calculated from closed deals and recorded payments.
+              </AppText>
             </>
           )}
 
