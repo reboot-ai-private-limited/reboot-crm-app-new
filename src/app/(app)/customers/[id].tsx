@@ -16,7 +16,6 @@ import { EmailDocumentForm } from '@/components/EmailDocumentForm';
 import { CustomerDetails, fetchCustomer, InvoiceStatus, rupees, sendInvoice, sendInvoiceOnWhatsApp, shortDate } from '@/lib/customers';
 import { titleCase } from '@/lib/leads';
 import { dialDigits, formatPhone } from '@/lib/phone';
-import { useAuth } from '@/store/auth';
 import { ColorName, colors } from '@/theme';
 
 const INVOICE_TONE: Record<InvoiceStatus, [ColorName, ColorName]> = {
@@ -73,8 +72,6 @@ function Stat({ label, value, tone }: { label: string; value: string; tone: Colo
 
 export default function CustomerDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  // A Marketer sees the customer and the services, never the money.
-  const showMoney = useAuth().session?.role !== 'Marketer';
   const [data, setData] = useState<CustomerDetails | null>(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -205,12 +202,10 @@ export default function CustomerDetailsScreen() {
           </Row>
         </Card>
 
-        {showMoney ? (
-          <Row gap={12}>
-            <Stat label="Paid" value={rupees(paid)} tone="success" />
-            <Stat label="Due" value={rupees(due)} tone={due > 0 ? 'warning' : 'textMuted'} />
-          </Row>
-        ) : null}
+        <Row gap={12}>
+          <Stat label="Paid" value={rupees(paid)} tone="success" />
+          <Stat label="Due" value={rupees(due)} tone={due > 0 ? 'warning' : 'textMuted'} />
+        </Row>
 
         <Card>
           <InfoRow icon="user" label="Contact" value={customer.contactName} />
@@ -221,7 +216,7 @@ export default function CustomerDetailsScreen() {
           <InfoRow icon="calendar" label="Joined" value={shortDate(customer.joinedDate)} />
         </Card>
 
-        <SectionHeader title={`Services (${services.length})`} link={showMoney ? '+ Add service' : undefined} onPress={() => setSheet('service')} />
+        <SectionHeader title={`Services (${services.length})`} link="+ Add service" onPress={() => setSheet('service')} />
         {services.length === 0 ? (
           <AppText color="textMuted">No services attached yet.</AppText>
         ) : (
@@ -236,7 +231,7 @@ export default function CustomerDetailsScreen() {
                   <Pill label={s.status} tone={SERVICE_TONE[s.status] ?? ['slate', 'slateSoft']} />
                 </Row>
                 <AppText variant="label" color="textMuted" weight="400">
-                  {showMoney ? `${rupees(s.agreedPrice)}${s.taxType === 'GST_18' ? ' + 18% GST' : ''}${expiry ? ' · ' : ''}` : ''}
+                  {`${rupees(s.agreedPrice)}${s.taxType === 'GST_18' ? ' + 18% GST' : ''}${expiry ? ' · ' : ''}`}
                   {expiry ? `Expires ${expiry}` : ''}
                 </AppText>
               </Card>
@@ -244,14 +239,14 @@ export default function CustomerDetailsScreen() {
           })
         )}
 
-        {showMoney ? <SectionHeader title={`Invoices (${invoices.length})`} /> : null}
+        <SectionHeader title={`Invoices (${invoices.length})`} />
         {invoices.length > 0 ? (
           <AppText variant="caption" color="textSubtle">
-            The customer sees a Proforma invoice (number hidden) until it is fully paid, then the Billing invoice.
+            The customer sees a Receipt (number hidden) until it is fully paid, then the Proforma invoice.
           </AppText>
         ) : null}
         {invoices.length === 0 ? (
-          showMoney && <AppText color="textMuted">No invoices yet.</AppText>
+          <AppText color="textMuted">No invoices yet.</AppText>
         ) : (
           invoices.map((inv) => {
             const dueDate = shortDate(inv.dueDate);
@@ -262,9 +257,9 @@ export default function CustomerDetailsScreen() {
                     <AppText variant="section" numberOfLines={1}>
                       {inv.invoiceNumber}
                     </AppText>
-                    {/* The customer sees a Proforma (number hidden) until it is fully paid. */}
+                    {/* The customer sees "Receipt" (number hidden) until it is fully paid, then "Proforma invoice". */}
                     <AppText variant="caption" color={inv.status === 'PAID' ? 'success' : 'textSubtle'}>
-                      {inv.status === 'PAID' ? 'Final (billing) invoice' : 'Proforma invoice'}
+                      {inv.status === 'PAID' ? 'Proforma invoice' : 'Receipt'}
                     </AppText>
                   </View>
                   <Pill label={inv.status} tone={INVOICE_TONE[inv.status] ?? ['slate', 'slateSoft']} />

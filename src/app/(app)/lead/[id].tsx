@@ -211,6 +211,7 @@ export default function LeadDetails() {
   // A field meeting is marked Done with a note and the GPS position (the only proof it took place).
   const [doneNote, setDoneNote] = useState("");
   const [allowed, setAllowed] = useState<LeadStatus[]>([]);
+  const [customerId, setCustomerId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
 
@@ -238,6 +239,7 @@ export default function LeadDetails() {
         setLead(r.lead);
         setActivities(r.activities);
         setAllowed(r.allowedNextStatuses ?? []);
+        setCustomerId(r.customerId ?? null);
         setError("");
       } else {
         setError((leadRes.reason as Error).message);
@@ -632,6 +634,16 @@ export default function LeadDetails() {
               onPress={() => openSheet("status")}
             />
           </Row>
+        ) : lead.status === "DEAL_CLOSED" && customerId ? (
+          // A closed deal takes no more status moves: only another service for the customer.
+          <Row gap={10}>
+            <Button
+              label="Add service"
+              icon="plus"
+              flex
+              onPress={() => router.push({ pathname: "/customers/[id]", params: { id: customerId } })}
+            />
+          </Row>
         ) : (
           <Card style={{ backgroundColor: colors.slateSoft }}>
             <AppText
@@ -640,7 +652,7 @@ export default function LeadDetails() {
               weight="400"
               align="center"
             >
-              {"Only the lead owner or an admin can change this lead."}
+              {lead.status === "DEAL_CLOSED" ? "This deal is closed." : "Only the lead owner or an admin can change this lead."}
             </AppText>
           </Card>
         )}

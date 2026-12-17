@@ -45,7 +45,7 @@ function CustomerCard({ customer, onPress }: { customer: CustomerRow; onPress: (
           {services}
         </AppText>
       ) : null}
-      {/* The server sends no totals to someone who does not see customers' money (a Marketer). */}
+      {/* The server sends no totals to someone who does not see customers' money. */}
       {customer.totalPaid !== undefined ? (
         <Row gap={8}>
           <View style={[styles.chip, { backgroundColor: colors.successSoft }]}>

@@ -63,7 +63,7 @@ export function mapUrl(loc?: { lat?: number; lng?: number } | null) {
   return `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`;
 }
 
-export type LeadDetails = { lead: Lead; activities: Activity[]; allowedNextStatuses: LeadStatus[] };
+export type LeadDetails = { lead: Lead; activities: Activity[]; allowedNextStatuses: LeadStatus[]; customerId?: string | null };
 export type LeadPage = { data: Lead[]; total: number };
 
 export const STATUS_LABEL: Record<LeadStatus, string> = {

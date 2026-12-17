@@ -4,7 +4,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { api, setSessionExpiredHandler, TOKEN_KEYS } from '@/lib/api';
 import { unregisterPush } from '@/lib/push';
 
-export type Role = 'Admin' | 'BusinessAdvisor' | 'FieldSales' | 'Telecaller' | 'Marketer';
+export type Role = 'Admin' | 'BusinessAdvisor' | 'FieldSales';
 
 export type Session = { name: string; mobile: string; role: Role };
 

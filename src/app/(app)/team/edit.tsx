@@ -11,7 +11,7 @@ import { DetailSkeleton } from '@/components/ui/Skeleton';
 import { EmployeeDetails, EmployeeRole, fetchEmployee, ROLE_LABEL, updateEmployee } from '@/lib/reporting';
 import { colors } from '@/theme';
 
-const ROLES: EmployeeRole[] = ['BusinessAdvisor', 'FieldSales', 'Telecaller', 'Marketer', 'Admin'];
+const ROLES: EmployeeRole[] = ['BusinessAdvisor', 'FieldSales', 'Admin'];
 const STATUSES = ['Active', 'Inactive', 'Terminated'] as const;
 type Status = (typeof STATUSES)[number];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

@@ -10,7 +10,7 @@ import { Field, FilterChips, Header } from '@/components/ui/layout';
 import { createEmployee, EmployeeRole, ROLE_LABEL } from '@/lib/reporting';
 import { colors } from '@/theme';
 
-const ROLES: EmployeeRole[] = ['BusinessAdvisor', 'FieldSales', 'Telecaller', 'Marketer', 'Admin'];
+const ROLES: EmployeeRole[] = ['BusinessAdvisor', 'FieldSales', 'Admin'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Errors = Partial<Record<'fullName' | 'mobile' | 'email', string>>;
