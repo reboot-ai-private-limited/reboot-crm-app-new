@@ -13,7 +13,6 @@ import { rupees } from '@/lib/customers';
 import { Activity, mapUrl } from '@/lib/leads';
 import {
   AttendanceDay,
-  attendanceHours,
   DashboardRow,
   EmployeeActivity,
   EmployeeDetails,
@@ -269,9 +268,11 @@ export default function TeamMember() {
   const goal = row?.targetRevenue ?? 0;
   const pct = goal > 0 ? (row?.achievedAmount ?? 0) / goal : 0;
 
-  const present = attendance.filter((d) => d.firstActivityAt);
-  const fullDays = present.filter((d) => attendanceHours(d) > 4).length;
-  const halfDays = present.length - fullDays;
+  // The backend says what each day is worth; a day with activity can still be too short to count.
+  const recorded = attendance.filter((d) => d.firstActivityAt);
+  const fullDays = recorded.filter((d) => d.value === 1).length;
+  const halfDays = recorded.filter((d) => d.value === 0.5).length;
+  const present = fullDays + halfDays;
   const workdays = isThisMonth ? now.getDate() : new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
 
   // Loading flags are set here (not inside the effects) so the effect bodies only set state after awaiting.
@@ -402,7 +403,7 @@ export default function TeamMember() {
               <Row style={styles.attSummary}>
                 <View style={{ flex: 1 }}>
                   <AppText variant="heading">
-                    {present.length}
+                    {present}
                     <AppText color="textMuted" weight="400">
                       {' '}
                       / {workdays} days
@@ -413,27 +414,27 @@ export default function TeamMember() {
                   </AppText>
                 </View>
               </Row>
-              {present.length === 0 ? (
+              {recorded.length === 0 ? (
                 <AppText variant="label" color="textMuted" weight="400" style={styles.attRow}>
                   No activity recorded this month.
                 </AppText>
               ) : (
-                present.map((d) => {
+                recorded.map((d) => {
                   const date = new Date(`${d.date}T00:00:00`);
-                  const h = attendanceHours(d);
+                  const tone = d.value === 1 ? 'success' : d.value === 0.5 ? 'warning' : 'danger';
                   const selected = ymd(date) === ymd(day);
                   return (
                     <Pressable key={d._id} onPress={() => showDay(date)} style={[styles.attRow, styles.divider, selected && { backgroundColor: colors.primarySoft }]}>
                       <Row>
-                        <View style={[styles.dayDot, { backgroundColor: h > 4 ? colors.success : colors.warning }]} />
+                        <View style={[styles.dayDot, { backgroundColor: colors[tone] }]} />
                         <AppText weight="500" style={{ width: 92 }}>
                           {date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
                         </AppText>
                         <AppText variant="label" color="textMuted" weight="400" style={{ flex: 1 }}>
                           {timeOf(d.firstActivityAt)} – {timeOf(d.lastActivityAt)}
                         </AppText>
-                        <AppText variant="label" weight="600" color={h > 4 ? 'success' : 'warning'}>
-                          {h > 4 ? 'Full' : 'Half'}
+                        <AppText variant="label" weight="600" color={tone}>
+                          {d.value === 1 ? 'Full' : d.value === 0.5 ? 'Half' : 'Short'}
                         </AppText>
                       </Row>
                     </Pressable>
@@ -442,7 +443,7 @@ export default function TeamMember() {
               )}
             </Card>
             <AppText variant="caption" color="textSubtle" align="center">
-              Present = any activity that day. More than 4 hours between first and last activity = full day. Tap a day to see its activity.
+              Time is counted from the first to the last activity of a day; your Admin sets the hours for a full or half day. Tap a day to see its activity.
             </AppText>
           </View>
         )}

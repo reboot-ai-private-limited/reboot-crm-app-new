@@ -50,7 +50,8 @@ export function rangeDates(r: Range) {
 }
 
 /** A day of GET /reporting/attendance/:employeeId (only days with activity exist). */
-export type AttendanceDay = { _id: string; date: string; firstActivityAt?: string; lastActivityAt?: string };
+/** `value` is what the day is worth (1, 0.5 or 0) under the hours the Admin set. */
+export type AttendanceDay = { _id: string; date: string; firstActivityAt?: string; lastActivityAt?: string; value: number };
 
 /** Days the employee was active in a month (1–12). */
 export function fetchAttendance(employeeId: string, year: number, month: number) {
@@ -73,11 +74,6 @@ export function fetchEmployeeActivities(employeeId: string, day: Date) {
   return api<EmployeeActivity[]>(`/reporting/attendance/${employeeId}/activities`, { query: { date: ymd(day) } });
 }
 
-/** Hours between first and last activity of a day. The backend counts > 4 h as a full day, otherwise half. */
-export function attendanceHours(d: AttendanceDay) {
-  if (!d.firstActivityAt || !d.lastActivityAt) return 0;
-  return (new Date(d.lastActivityAt).getTime() - new Date(d.firstActivityAt).getTime()) / 3_600_000;
-}
 
 export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
