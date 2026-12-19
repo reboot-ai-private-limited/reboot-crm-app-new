@@ -18,6 +18,7 @@ export function SelectField({
   icon,
   error,
   flex,
+  addLabel,
 }: {
   label: string;
   value: string;
@@ -28,13 +29,17 @@ export function SelectField({
   icon?: IconName;
   error?: string;
   flex?: boolean;
+  /** When set (e.g. "city"), typing a value that is not in the list offers to add it. */
+  addLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
+  const typed = q.trim();
   const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
+    const s = typed.toLowerCase();
     return s ? options.filter((o) => o.toLowerCase().includes(s)) : options;
-  }, [q, options]);
+  }, [typed, options]);
+  const canAdd = !!addLabel && typed.length >= 2 && !options.some((o) => o.toLowerCase() === typed.toLowerCase());
 
   const close = () => {
     setOpen(false);
@@ -61,7 +66,20 @@ export function SelectField({
       ) : null}
 
       <Sheet visible={open} title={label} onClose={close} fullHeight>
-        <Field icon="search" placeholder={`Search ${label.toLowerCase()}`} value={q} onChangeText={setQ} />
+        <Field icon="search" placeholder={addLabel ? `Search or type a new ${addLabel}` : `Search ${label.toLowerCase()}`} value={q} onChangeText={setQ} />
+        {canAdd ? (
+          <Pressable
+            onPress={() => {
+              onChange(typed);
+              close();
+            }}
+            style={styles.option}>
+            <Icon name="plus" size={18} color="primary" />
+            <AppText weight="600" color="primary" style={{ flex: 1, marginLeft: 8 }}>
+              Add &quot;{typed}&quot; as a new {addLabel}
+            </AppText>
+          </Pressable>
+        ) : null}
         <FlatList
           data={list}
           keyExtractor={(o) => o}
@@ -69,9 +87,11 @@ export function SelectField({
           style={{ flex: 1 }}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           ListEmptyComponent={
-            <AppText color="textMuted" align="center" style={{ marginTop: 24 }}>
-              No matches.
-            </AppText>
+            canAdd ? null : (
+              <AppText color="textMuted" align="center" style={{ marginTop: 24 }}>
+                No matches.
+              </AppText>
+            )
           }
           renderItem={({ item }) => {
             const on = item === value;

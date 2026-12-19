@@ -22,7 +22,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function validate(v: LeadInput): Errors {
   const e: Errors = {};
   if (v.companyName.trim().length < 2) e.companyName = 'Enter at least 2 characters';
-  if (v.contactName.trim().length < 2) e.contactName = 'Enter at least 2 characters';
+  // The contact person is optional; when given it needs at least 2 characters.
+  if (v.contactName.trim() && v.contactName.trim().length < 2) e.contactName = 'Enter at least 2 characters';
   const mobile = (v.mobile ?? '').trim();
   const email = (v.email ?? '').trim();
   const code = v.countryCode || DEFAULT_CALLING_CODE;
@@ -113,7 +114,7 @@ export function LeadForm({
             BUSINESS
           </AppText>
           <Field label="Company name" required placeholder="e.g. Sharma Traders" value={v.companyName} onChangeText={set('companyName')} error={errors.companyName} autoCapitalize="words" />
-          <Field label="Contact person" required placeholder="Full name" icon="user" value={v.contactName} onChangeText={set('contactName')} error={errors.contactName} autoCapitalize="words" />
+          <Field label="Contact person (optional)" placeholder="Full name" icon="user" value={v.contactName} onChangeText={set('contactName')} error={errors.contactName} autoCapitalize="words" />
 
           <AppText variant="label" color="textSubtle" weight="600" style={styles.group}>
             CONTACT
@@ -137,8 +138,8 @@ export function LeadForm({
           <AppText variant="label" color="textSubtle" weight="600" style={styles.group}>
             LOCATION & TYPE
           </AppText>
-          <SelectField label="City" required icon="pin" value={v.city} options={cities} onChange={set('city')} error={errors.city} />
-          <SelectField label="Category" required icon="briefcase" value={v.category} options={categories} onChange={set('category')} error={errors.category} />
+          <SelectField label="City" required icon="pin" value={v.city} options={cities} onChange={set('city')} error={errors.city} addLabel="city" />
+          <SelectField label="Category" required icon="briefcase" value={v.category} options={categories} onChange={set('category')} error={errors.category} addLabel="category" />
           <Field label="Address" placeholder="Street, area (optional)" value={v.address ?? ''} onChangeText={set('address')} />
           <Field label="Website" icon="globe" placeholder="example.com (optional)" value={v.website ?? ''} onChangeText={set('website')} keyboardType="default" autoCapitalize="none" error={errors.website} />
 
