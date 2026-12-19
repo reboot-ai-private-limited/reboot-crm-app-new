@@ -16,6 +16,7 @@ import { EmailDocumentForm } from '@/components/EmailDocumentForm';
 import { CustomerDetails, fetchCustomer, InvoiceStatus, rupees, sendInvoice, sendInvoiceOnWhatsApp, shortDate } from '@/lib/customers';
 import { titleCase } from '@/lib/leads';
 import { dialDigits, formatPhone } from '@/lib/phone';
+import { useAuth } from '@/store/auth';
 import { ColorName, colors } from '@/theme';
 
 const INVOICE_TONE: Record<InvoiceStatus, [ColorName, ColorName]> = {
@@ -104,6 +105,7 @@ export default function CustomerDetailsScreen() {
 
   // Edit details, add a service, record a payment: each opens a bottom sheet (same three actions as the web page).
   // Who may do what is decided by the backend, exactly as for the web: its message is shown inside the sheet.
+  const { isAdmin } = useAuth(); // only an Admin records payments (and so issues the receipt)
   const [sheet, setSheet] = useState<'edit' | 'service' | 'payment' | 'email' | null>(null);
   const [payInvoiceId, setPayInvoiceId] = useState<string | null>(null);
   const [emailInvoiceId, setEmailInvoiceId] = useState<string | null>(null);
@@ -284,7 +286,7 @@ export default function CustomerDetailsScreen() {
                     Due date {dueDate}
                   </AppText>
                 ) : null}
-                {inv.status !== 'PAID' && inv.status !== 'CANCELLED' ? (
+                {isAdmin && inv.status !== 'PAID' && inv.status !== 'CANCELLED' ? (
                   <Button
                     label="Record payment"
                     icon="rupee"
