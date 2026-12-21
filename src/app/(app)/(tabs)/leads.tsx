@@ -133,8 +133,10 @@ export default function LeadsScreen() {
   // Admin: My leads (assigned to the admin), All leads (everyone's), Pool. Employees: My leads, and Pool if switched on.
   const [scope, setScope] = useState<string>(isAdmin ? 'All leads' : 'My leads');
   const pool = scope === 'Pool';
-  const allScope = isAdmin && scope === 'All leads';
-  const scopes = isAdmin ? ['My leads', 'All leads', 'Pool'] : poolAccess ? ['My leads', 'Pool'] : ['My leads'];
+  // Archived: the leads an Admin removed that have linked records (customer, invoice, meeting, proposal). Read from the same /leads/all.
+  const archived = isAdmin && scope === 'Archived';
+  const allScope = isAdmin && (scope === 'All leads' || archived);
+  const scopes = isAdmin ? ['My leads', 'All leads', 'Pool', 'Archived'] : poolAccess ? ['My leads', 'Pool'] : ['My leads'];
 
   // The leads loaded so far for the current scope + search (PAGE_SIZE more each time the list is scrolled to the end);
   // the dropdown filters are applied on top of these. `serverTotal` is how many the server has for the scope + search.
@@ -184,7 +186,7 @@ export default function LeadsScreen() {
       if (mode === 'refresh') setRefreshing(true);
       setError('');
       try {
-        const res = await fetchLeads({ admin: allScope, pool, page: 1, search: query });
+        const res = await fetchLeads({ admin: allScope, pool, archived, page: 1, search: query });
         if (id !== requestId.current) return; // a newer search superseded this one
         pageRef.current = 1;
         setAllLeads(res.data);
@@ -200,13 +202,13 @@ export default function LeadsScreen() {
         }
       }
     },
-    [allScope, pool, query, key],
+    [allScope, pool, archived, query, key],
   );
 
   // (Re)load whenever the search or role changes. State is only set after the await.
   useEffect(() => {
     const id = ++requestId.current;
-    fetchLeads({ admin: allScope, pool, page: 1, search: query })
+    fetchLeads({ admin: allScope, pool, archived, page: 1, search: query })
       .then((res) => {
         if (id !== requestId.current) return;
         pageRef.current = 1;
@@ -222,7 +224,7 @@ export default function LeadsScreen() {
       .finally(() => {
         if (id === requestId.current) setLoadedKey(key);
       });
-  }, [allScope, pool, query, key]);
+  }, [allScope, pool, archived, query, key]);
 
   // Coming back from Add / Details: quietly refresh page 1 so new or changed leads show up.
   const firstFocus = useRef(true);
@@ -282,7 +284,7 @@ export default function LeadsScreen() {
     const id = requestId.current;
     setLoadingMore(true);
     try {
-      const res = await fetchLeads({ admin: allScope, pool, page: pageRef.current + 1, search: query });
+      const res = await fetchLeads({ admin: allScope, pool, archived, page: pageRef.current + 1, search: query });
       if (id !== requestId.current) return; // the search or scope changed meanwhile
       pageRef.current += 1;
       setAllLeads((prev) => {
@@ -297,7 +299,7 @@ export default function LeadsScreen() {
     } finally {
       if (id === requestId.current) setLoadingMore(false);
     }
-  }, [loadingMore, loading, hasMore, error, allScope, pool, query, allLeads.length]);
+  }, [loadingMore, loading, hasMore, error, allScope, pool, archived, query, allLeads.length]);
 
   // The dropdown filters work on the leads loaded so far, so while one is ticked the rest are loaded in the background.
   useEffect(() => {
@@ -429,7 +431,7 @@ export default function LeadsScreen() {
         subtitle={selecting ? `${selected.size} selected` : loading ? 'Loading…' : `${filtering ? total : serverTotal} ${(filtering ? total : serverTotal) === 1 ? 'lead' : 'leads'}`}
         right={
           <Row gap={8}>
-            {isAdmin ? <IconButton icon={selecting ? 'x' : 'check'} onPress={() => (selecting ? stopSelecting() : setSelecting(true))} /> : null}
+            {isAdmin && !archived ? <IconButton icon={selecting ? 'x' : 'check'} onPress={() => (selecting ? stopSelecting() : setSelecting(true))} /> : null}
             <IconButton icon="clock" onPress={() => router.push('/followups')} />
           </Row>
         }
@@ -470,7 +472,7 @@ export default function LeadsScreen() {
               selected={selected.has(item._id)}
               owner={allScope ? (ownerOf(item)?.name ?? 'Not assigned') : undefined}
               onPress={() => (selecting ? toggle(item._id) : router.push({ pathname: '/lead/[id]', params: { id: item._id } }))}
-              onLongPress={isAdmin && !selecting ? () => startWith(item._id) : undefined}
+              onLongPress={isAdmin && !archived && !selecting ? () => startWith(item._id) : undefined}
               onClaim={pool && !selecting && !item.assignedTo ? () => claim(item) : undefined}
               claiming={claimingId === item._id}
             />
@@ -484,7 +486,7 @@ export default function LeadsScreen() {
             <View style={styles.empty}>
               <Icon name={error ? 'alert' : 'users'} size={32} color={error ? 'danger' : 'textSubtle'} />
               <AppText color={error ? 'danger' : 'textMuted'} align="center">
-                {error || (query || filtering ? 'No leads match your search.' : pool ? 'The lead pool is empty.' : allScope ? 'No leads assigned yet.' : 'No leads assigned to you yet.')}
+                {error || (query || filtering ? 'No leads match your search.' : pool ? 'The lead pool is empty.' : archived ? 'No archived leads.' : allScope ? 'No leads assigned yet.' : 'No leads assigned to you yet.')}
               </AppText>
               {error ? (
                 <AppText color="primary" weight="600" onPress={() => load('initial')}>

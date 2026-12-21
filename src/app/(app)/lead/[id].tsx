@@ -42,6 +42,7 @@ import {
   addNote,
   changeStatus,
   CLOSED_STATUSES,
+  deleteLead,
   fetchLead,
   Lead,
   LeadStatus,
@@ -49,6 +50,7 @@ import {
   mapUrl,
   FOLLOW_UP_DATE_REQUIRED,
   REASON_REQUIRED,
+  restoreLead,
   setNextAction,
   sourceLabel,
   STATUS_HINT,
@@ -77,6 +79,7 @@ type SheetKind =
   | "cancel"
   | "markDone"
   | "notHappened"
+  | "delete"
   | null;
 
 /** Activity entries shown at first, and added per "Read more". */
@@ -307,6 +310,30 @@ export default function LeadDetails() {
     }
   };
 
+  /**
+   * Admin delete. The server deletes a lead with no linked records for good, and archives one that has a customer, invoice,
+   * meeting or proposal, so the answer says which happened.
+   */
+  const confirmDelete = async () => {
+    if (!lead) return;
+    setSaving(true);
+    setSheetError("");
+    try {
+      const res = await deleteLead(lead._id);
+      setSheet(null);
+      if (res.outcome === "deleted") {
+        router.back();
+        return;
+      }
+      flash(`Lead archived${res.reason ? ` (${res.reason})` : ""}`);
+      await load();
+    } catch (e) {
+      setSheetError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /** From the status list: simple moves apply now; reason / deal value moves ask first. */
   const pickStatus = (s: LeadStatus) => {
     if (!lead) return;
@@ -376,7 +403,8 @@ export default function LeadDetails() {
 
   const name = lead.companyName || lead.contactName || "Unnamed lead";
   const closed = CLOSED_STATUSES.includes(lead.status);
-  const canChange = allowed.length > 0;
+  const isArchived = !!lead.archivedAt;
+  const canChange = allowed.length > 0 && !isArchived;
   const assignee =
     typeof lead.assignedTo === "object" && lead.assignedTo
       ? lead.assignedTo.fullName
@@ -410,15 +438,17 @@ export default function LeadDetails() {
         title="Lead details"
         back
         right={
-          <IconButton
-            icon="edit"
-            onPress={() =>
-              router.push({
-                pathname: "/lead/edit/[id]",
-                params: { id: lead._id },
-              })
-            }
-          />
+          isArchived ? undefined : (
+            <IconButton
+              icon="edit"
+              onPress={() =>
+                router.push({
+                  pathname: "/lead/edit/[id]",
+                  params: { id: lead._id },
+                })
+              }
+            />
+          )
         }
       />
       <ScrollView
@@ -533,6 +563,33 @@ export default function LeadDetails() {
           </ScrollView>
         </Card>
 
+        {/* Archived: read-only until an Admin restores it */}
+        {isArchived ? (
+          <Card style={{ backgroundColor: colors.warningSoft, gap: 10 }}>
+            <Row gap={10} style={{ alignItems: "flex-start" }}>
+              <Icon name="archive" size={20} color="warning" />
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText weight="600" color="warning">
+                  Archived on {new Date(lead.archivedAt!).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                </AppText>
+                <AppText variant="label" color="textMuted" weight="400">
+                  Hidden from lead lists, reminders and campaigns; its linked records stay intact.
+                  {isAdmin ? " Restore it to make changes." : " Ask an admin to restore it."}
+                </AppText>
+              </View>
+            </Row>
+            {isAdmin ? (
+              <Button
+                label={saving ? "Restoring…" : "Restore lead"}
+                icon="restore"
+                variant="outline"
+                loading={saving}
+                onPress={() => run(() => restoreLead(lead._id), "Lead restored")}
+              />
+            ) : null}
+          </Card>
+        ) : null}
+
         {/* Outcome of a closed lead */}
         {outcome ? (
           <Row
@@ -644,7 +701,7 @@ export default function LeadDetails() {
               onPress={() => router.push({ pathname: "/customers/[id]", params: { id: customerId } })}
             />
           </Row>
-        ) : (
+        ) : isArchived ? null : (
           <Card style={{ backgroundColor: colors.slateSoft }}>
             <AppText
               variant="label"
@@ -656,6 +713,16 @@ export default function LeadDetails() {
             </AppText>
           </Card>
         )}
+
+        {/* Admin only: delete (or archive, when the lead has linked records) */}
+        {isAdmin && !isArchived ? (
+          <Button
+            label="Delete lead"
+            icon="trash"
+            variant="outline"
+            onPress={() => openSheet("delete")}
+          />
+        ) : null}
 
         <Card
           onPress={() =>
@@ -836,6 +903,29 @@ export default function LeadDetails() {
           </AppText>
         </View>
       ) : null}
+
+      {/* Delete (Admin): asks first, since a lead with no linked records is gone for good */}
+      <Sheet
+        visible={sheet === "delete"}
+        onClose={() => !saving && setSheet(null)}
+        title="Delete lead"
+      >
+        <AppText variant="caption" color="textMuted">
+          {`Delete "${name}"? If it has no customer, invoice, meeting or proposal it is deleted permanently, with its activity. If it has any, it is archived instead: hidden from the lists, with nothing lost, and you can restore it from the Archived tab.`}
+        </AppText>
+        {sheetError ? (
+          <AppText variant="label" color="danger">
+            {sheetError}
+          </AppText>
+        ) : null}
+        <Button
+          label={saving ? "Deleting…" : "Delete lead"}
+          variant="danger"
+          loading={saving}
+          onPress={confirmDelete}
+        />
+        <Button label="Go back" variant="outline" disabled={saving} onPress={() => setSheet(null)} />
+      </Sheet>
 
       {/* Note */}
       <Sheet

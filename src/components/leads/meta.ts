@@ -35,6 +35,8 @@ const EVENT: Record<string, { label: string; icon: IconName; tone: ColorName }> 
   // An Admin moved the record on the web: the lead was a job seeker (→ Candidates), or came back from Candidates.
   MOVED_TO_CANDIDATES: { label: 'Moved to Candidates', icon: 'userx', tone: 'slate' },
   MOVED_FROM_CANDIDATES: { label: 'Moved back from Candidates', icon: 'user', tone: 'primary' },
+  ARCHIVED: { label: 'Lead archived', icon: 'archive', tone: 'warning' },
+  RESTORED: { label: 'Lead restored', icon: 'restore', tone: 'success' },
   STATUS_CHANGED: { label: 'Status changed', icon: 'refresh', tone: 'primary' },
   DETAILS_UPDATED: { label: 'Details updated', icon: 'edit', tone: 'slate' },
   PROPOSAL_GENERATED: { label: 'Proposal generated', icon: 'file', tone: 'purple' },
@@ -88,6 +90,7 @@ export function eventDetail(a: Activity): string | undefined {
     }
     case 'MARKED_LOST':
     case 'MARKED_INVALID':
+    case 'ARCHIVED':
       return str(m.reason);
     case 'DETAILS_UPDATED':
       return Array.isArray(m.updatedFields) ? `Changed: ${(m.updatedFields as string[]).join(', ')}` : undefined;

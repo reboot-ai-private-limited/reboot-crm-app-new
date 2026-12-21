@@ -34,6 +34,8 @@ export type Lead = {
   dealValue?: number | null;
   assignedTo?: { _id: string; fullName?: string } | string | null;
   lastProposalAt?: string | null;
+  /** Set when an Admin archived the lead (it has linked records, so it was not deleted). */
+  archivedAt?: string | null;
   createdAt: string;
   updatedAt?: string;
 };
@@ -106,11 +108,25 @@ export const statusLabel = (s?: string) => (s && s in STATUS_LABEL ? STATUS_LABE
 export const PAGE_SIZE = 50;
 
 /** Employees: GET /leads/my. Admin: GET /leads/all (every assigned lead). `pool`: GET /leads/pool (unassigned). */
-export function fetchLeads(opts: { admin: boolean; pool?: boolean; page: number; search?: string; status?: LeadStatus; priority?: LeadPriority }) {
+export function fetchLeads(opts: { admin: boolean; pool?: boolean; archived?: boolean; page: number; search?: string; status?: LeadStatus; priority?: LeadPriority }) {
   const path = opts.pool ? '/leads/pool' : opts.admin ? '/leads/all' : '/leads/my';
   return api<LeadPage>(path, {
-    query: { page: opts.page, limit: PAGE_SIZE, search: opts.search?.trim(), status: opts.status, priority: opts.priority },
+    // `archived` only works on /leads/all (Admin): it lists the archived leads instead of the active ones.
+    query: { page: opts.page, limit: PAGE_SIZE, search: opts.search?.trim(), status: opts.status, priority: opts.priority, archived: opts.archived && opts.admin ? 'true' : undefined },
   });
+}
+
+/**
+ * Admin: DELETE /leads/:id. A lead with no linked records is deleted for good; one linked to a customer, invoice, meeting or
+ * proposal is archived instead (hidden, nothing lost). `outcome` says which happened.
+ */
+export function deleteLead(id: string) {
+  return api<{ outcome: 'deleted' | 'archived'; reason?: string }>(`/leads/${id}`, { method: 'DELETE' });
+}
+
+/** Admin: POST /leads/:id/restore. Brings an archived lead back to the lists. */
+export function restoreLead(id: string) {
+  return api<unknown>(`/leads/${id}/restore`, { method: 'POST' });
 }
 
 /**

@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  Archive,
   Bell,
   Briefcase,
   Calendar,
@@ -25,9 +26,11 @@ import {
   Phone,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Send,
   Target,
+  Trash2,
   User,
   UserX,
   Users,
@@ -40,6 +43,9 @@ import { ColorName, colors } from '@/theme';
 
 const icons = {
   alert: AlertTriangle,
+  archive: Archive,
+  restore: RotateCcw,
+  trash: Trash2,
   bell: Bell,
   briefcase: Briefcase,
   calendar: Calendar,
