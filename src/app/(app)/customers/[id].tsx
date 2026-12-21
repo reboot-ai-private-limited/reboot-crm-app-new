@@ -13,7 +13,7 @@ import { Icon, IconName } from '@/components/ui/Icon';
 import { Avatar, Card, Header, Row, SectionHeader } from '@/components/ui/layout';
 import { Sheet } from '@/components/ui/Sheet';
 import { EmailDocumentForm } from '@/components/EmailDocumentForm';
-import { CustomerDetails, fetchCustomer, InvoiceStatus, rupees, sendInvoice, sendInvoiceOnWhatsApp, shortDate } from '@/lib/customers';
+import { CustomerDetails, documentNumberOf, fetchCustomer, InvoiceStatus, rupees, sendInvoice, sendInvoiceOnWhatsApp, shortDate } from '@/lib/customers';
 import { titleCase } from '@/lib/leads';
 import { dialDigits, formatPhone } from '@/lib/phone';
 import { useAuth } from '@/store/auth';
@@ -257,11 +257,11 @@ export default function CustomerDetailsScreen() {
                 <Row>
                   <View style={{ flex: 1 }}>
                     <AppText variant="section" numberOfLines={1}>
-                      {inv.invoiceNumber}
+                      {documentNumberOf(inv)}
                     </AppText>
-                    {/* The customer sees "Receipt" (number hidden) until it is fully paid, then "Proforma invoice". */}
+                    {/* What the customer sees: a Receipt (RE/…) until fully paid, then a Proforma invoice (RB/…). */}
                     <AppText variant="caption" color={inv.status === 'PAID' ? 'success' : 'textSubtle'}>
-                      {inv.status === 'PAID' ? 'Proforma invoice' : 'Receipt'}
+                      {inv.status === 'PAID' ? 'Proforma invoice' : 'Receipt'} · {inv.invoiceNumber}
                     </AppText>
                   </View>
                   <Pill label={inv.status} tone={INVOICE_TONE[inv.status] ?? ['slate', 'slateSoft']} />

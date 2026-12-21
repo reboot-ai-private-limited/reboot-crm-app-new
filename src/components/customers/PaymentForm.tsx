@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Field, FilterChips, Row } from '@/components/ui/layout';
-import { CustomerDetails, recordPayment, rupees } from '@/lib/customers';
+import { DateTimeField } from '@/components/ui/DateTimeField';
+import { CustomerDetails, documentNumberOf, recordPayment, rupees } from '@/lib/customers';
 import { PAYMENT_METHODS, PaymentMethod } from '@/lib/deal';
 import { colors, radius } from '@/theme';
 
@@ -15,6 +16,7 @@ export function PaymentForm({ invoice, onSaved }: { invoice: Invoice; onSaved: (
   const [amount, setAmount] = useState(String(invoice.outstandingAmount));
   const [method, setMethod] = useState<PaymentMethod>('BANK_TRANSFER');
   const [reference, setReference] = useState('');
+  const [paymentDate, setPaymentDate] = useState(() => new Date());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -26,7 +28,7 @@ export function PaymentForm({ invoice, onSaved }: { invoice: Invoice; onSaved: (
     setSaving(true);
     setError('');
     try {
-      await recordPayment(invoice._id, { amount: value, method, referenceId: reference });
+      await recordPayment(invoice._id, { amount: value, method, referenceId: reference, paymentDate });
       await onSaved();
     } catch (e) {
       setError((e as Error).message);
@@ -39,7 +41,7 @@ export function PaymentForm({ invoice, onSaved }: { invoice: Invoice; onSaved: (
     <View style={{ gap: 12 }}>
       <Row style={styles.due}>
         <AppText variant="label" color="textMuted" style={{ flex: 1 }}>
-          {invoice.invoiceNumber} · still due
+          {documentNumberOf(invoice)} · still due
         </AppText>
         <AppText weight="700" color="danger">
           {rupees(invoice.outstandingAmount)}
@@ -59,6 +61,7 @@ export function PaymentForm({ invoice, onSaved }: { invoice: Invoice; onSaved: (
         </AppText>
         <FilterChips items={PAYMENT_METHODS.map((m) => m.label)} value={methodLabel} onChange={(l) => setMethod(PAYMENT_METHODS.find((m) => m.label === l)?.value ?? 'BANK_TRANSFER')} />
       </View>
+      <DateTimeField dateOnly label="Payment date" value={paymentDate} maximumDate={new Date()} onChange={setPaymentDate} />
       <Field label="Reference (optional)" placeholder="UTR / cheque no." value={reference} onChangeText={setReference} />
       {error ? (
         <AppText variant="label" color="danger">

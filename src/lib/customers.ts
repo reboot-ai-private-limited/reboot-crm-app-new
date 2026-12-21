@@ -54,6 +54,9 @@ export type CustomerDetails = {
   invoices: {
     _id: string;
     invoiceNumber: string;
+    /** What the customer sees: RE/<month>/<seq> until fully paid, then RB/<month>/<seq>. */
+    receiptNumber?: string | null;
+    proformaNumber?: string | null;
     totalAmount: number;
     paidAmount: number;
     outstandingAmount: number;
@@ -153,14 +156,26 @@ export async function attachService(customerId: string, input: ServiceAttach) {
   });
 }
 
-export type PaymentRecord = { amount: number; method: PaymentMethod; referenceId: string };
+/** `paymentDate`: when the customer paid (not in the future). */
+export type PaymentRecord = { amount: number; method: PaymentMethod; referenceId: string; paymentDate: Date };
+
+/** The number on the customer's document: the proforma number once paid, else the receipt number (the internal number for very old data). */
+export const documentNumberOf = (inv: { status: string; invoiceNumber: string; receiptNumber?: string | null; proformaNumber?: string | null }) =>
+  (inv.status === 'PAID' ? inv.proformaNumber : inv.receiptNumber) || inv.invoiceNumber;
 
 /** POST /invoices/:id/payments. Manual payments only (no gateway). */
 export async function recordPayment(invoiceId: string, input: PaymentRecord) {
   const location = await getLocation();
   return api(`/invoices/${invoiceId}/payments`, {
     method: 'POST',
-    body: { amount: input.amount, method: input.method, ...(input.referenceId.trim() ? { referenceId: input.referenceId.trim() } : {}), location },
+    body: {
+      amount: input.amount,
+      method: input.method,
+      ...(input.referenceId.trim() ? { referenceId: input.referenceId.trim() } : {}),
+      // Never later than now (the server refuses a future date).
+      paymentDate: new Date(Math.min(input.paymentDate.getTime(), Date.now())).toISOString(),
+      location,
+    },
   });
 }
 
