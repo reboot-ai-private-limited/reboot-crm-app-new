@@ -1,4 +1,6 @@
 import { api } from './api';
+import { mergeCategoryNames } from './category';
+import { customerPayload, NewCustomer } from './newCustomer';
 import type { PaymentMethod } from './deal';
 import { getLocation } from './location';
 
@@ -109,6 +111,17 @@ export function rmName(rm: CustomerRow['assignedRM']) {
 
 export function fetchCustomer(id: string) {
   return api<CustomerDetails>(`/customers/${id}`);
+}
+
+/** POST /customers: the customer is assigned to the person adding it. */
+export function createCustomer(input: NewCustomer, categories: readonly string[]) {
+  return api<{ _id: string }>('/customers', { method: 'POST', body: customerPayload(input, categories) });
+}
+
+/** Categories already in use by leads and customers, merged like the web form does. */
+export async function fetchCategoryNames() {
+  const [leads, customers] = await Promise.all([api<string[]>('/leads/categories'), api<string[]>('/customers/categories')]);
+  return mergeCategoryNames([...leads, ...customers]);
 }
 
 /** Where the web app lives (same setting the proposal links use). */

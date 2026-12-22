@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import { FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -133,22 +133,28 @@ export default function CustomersScreen() {
     [filters],
   );
 
-  // (Re)load whenever the search, tab or dates change. State is only set after the await.
-  useEffect(() => {
-    const id = ++requestId.current;
-    fetchAllCustomers(filters)
-      .then((res) => {
-        if (id !== requestId.current) return;
-        setAllCustomers(res);
-        setError('');
-      })
-      .catch((e: Error) => {
-        if (id === requestId.current) setError(e.message);
-      })
-      .finally(() => {
-        if (id === requestId.current) setLoadedKey(filters);
-      });
-  }, [filters]);
+  // (Re)load when the search, tab or dates change, and on coming back to the screen (e.g. after adding a customer).
+  // State is only set after the await.
+  useFocusEffect(
+    useCallback(() => {
+      const id = ++requestId.current;
+      fetchAllCustomers(filters)
+        .then((res) => {
+          if (id !== requestId.current) return;
+          setAllCustomers(res);
+          setError('');
+        })
+        .catch((e: Error) => {
+          if (id === requestId.current) setError(e.message);
+        })
+        .finally(() => {
+          if (id === requestId.current) {
+            setLoadedKey(filters);
+            setRefreshing(false);
+          }
+        });
+    }, [filters]),
+  );
 
   // Employee options come from the customers that are actually there.
   const employeeOptions = useMemo(() => {
@@ -219,7 +225,7 @@ export default function CustomersScreen() {
             <View style={styles.empty}>
               <Icon name={error ? 'alert' : 'briefcase'} size={32} color={error ? 'danger' : 'textSubtle'} />
               <AppText color={error ? 'danger' : 'textMuted'} align="center">
-                {error || (filtered ? 'No customers match these filters.' : 'No customers yet. Close a deal on a lead to create one.')}
+                {error || (filtered ? 'No customers match these filters.' : 'No customers yet.')}
               </AppText>
               {error ? (
                 <AppText color="primary" weight="600" onPress={() => load('initial')}>
@@ -230,6 +236,10 @@ export default function CustomersScreen() {
           }
         />
       )}
+
+      <Pressable onPress={() => router.push('/customers/new')} style={styles.fab} accessibilityLabel="Add customer">
+        <Icon name="plus" size={26} color="surface" />
+      </Pressable>
     </SafeAreaView>
   );
 }
@@ -237,7 +247,9 @@ export default function CustomersScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   controls: { paddingHorizontal: 20, gap: 12, paddingBottom: 12 },
-  list: { paddingHorizontal: 20, paddingBottom: 40, gap: 12, flexGrow: 1 },
+  // Bottom room so the last card is not hidden behind the add button.
+  list: { paddingHorizontal: 20, paddingBottom: 96, gap: 12, flexGrow: 1 },
+  fab: { position: 'absolute', right: 20, bottom: 28, width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, elevation: 4, shadowColor: '#0F172A', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
   call: { padding: 9, borderRadius: 10, backgroundColor: colors.successSoft },
   chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: 60 },
