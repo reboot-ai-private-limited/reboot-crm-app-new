@@ -24,7 +24,7 @@ export type DashboardRow = {
   collectionAmount: number;
 };
 
-export const ROLE_LABEL: Record<string, string> = { Admin: 'Admin', BusinessAdvisor: 'Business Advisor', FieldSales: 'Field Sales' };
+export const ROLE_LABEL: Record<string, string> = { Admin: 'Admin', BusinessAdvisor: 'Business Advisor', FieldSales: 'Field Sales', Developer: 'Developer', DigitalMarketing: 'Digital Marketing' };
 
 export const RANGES = ['Today', 'This month', 'Last 7 days', 'Last 30 days', 'Last month'] as const;
 export type Range = (typeof RANGES)[number];

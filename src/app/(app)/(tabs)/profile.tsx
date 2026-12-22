@@ -33,7 +33,7 @@ function LinkRow({ icon, label, onPress }: { icon: IconName; label: string; onPr
 // View-only profile (employees can't edit their own details; Admin does it on web → Team) + shortcuts + log out.
 // Notification settings come with push notifications.
 export default function Profile() {
-  const { session, signOut, isAdmin } = useAuth();
+  const { session, signOut, isAdmin, attendanceOnly } = useAuth();
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
 
@@ -82,12 +82,14 @@ export default function Profile() {
           ) : null}
         </Card>
 
-        <View style={{ gap: 10 }}>
-          <LinkRow icon="briefcase" label={isAdmin ? 'All customers' : 'My customers'} onPress={() => router.push('/customers')} />
-          <LinkRow icon="file" label={isAdmin ? 'All proposals' : 'My proposals'} onPress={() => router.push('/proposals')} />
-          <LinkRow icon="clock" label="Follow-ups" onPress={() => router.push('/followups')} />
-          {isAdmin ? <LinkRow icon="calendar" label="All meetings" onPress={() => router.push('/all-meetings')} /> : null}
-        </View>
+        {attendanceOnly ? null : (
+          <View style={{ gap: 10 }}>
+            <LinkRow icon="briefcase" label={isAdmin ? 'All customers' : 'My customers'} onPress={() => router.push('/customers')} />
+            <LinkRow icon="file" label={isAdmin ? 'All proposals' : 'My proposals'} onPress={() => router.push('/proposals')} />
+            <LinkRow icon="clock" label="Follow-ups" onPress={() => router.push('/followups')} />
+            {isAdmin ? <LinkRow icon="calendar" label="All meetings" onPress={() => router.push('/all-meetings')} /> : null}
+          </View>
+        )}
 
         {version ? (
           <AppText variant="caption" color="textSubtle" align="center">

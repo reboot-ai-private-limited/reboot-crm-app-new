@@ -4,7 +4,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { api, setSessionExpiredHandler, TOKEN_KEYS } from '@/lib/api';
 import { unregisterPush } from '@/lib/push';
 
-export type Role = 'Admin' | 'BusinessAdvisor' | 'FieldSales';
+export type Role = 'Admin' | 'BusinessAdvisor' | 'FieldSales' | 'Developer' | 'DigitalMarketing';
 
 export type Session = { name: string; mobile: string; role: Role };
 
@@ -13,6 +13,8 @@ type AuthState = {
   session: Session | null;
   pendingMobile: string | null;
   isAdmin: boolean;
+  /** Developer and Digital Marketing: only their own attendance (the server refuses leads, meetings and customers). */
+  attendanceOnly: boolean;
   requestOtp: (mobile: string) => Promise<void>;
   verifyOtp: (otp: string) => Promise<void>;
   loginWithPassword: (userId: string, password: string) => Promise<void>;
@@ -97,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, session, pendingMobile, isAdmin: session?.role === 'Admin', requestOtp, verifyOtp, loginWithPassword, signOut }),
+    () => ({ status, session, pendingMobile, isAdmin: session?.role === 'Admin', attendanceOnly: session?.role === 'Developer' || session?.role === 'DigitalMarketing', requestOtp, verifyOtp, loginWithPassword, signOut }),
     [status, session, pendingMobile, requestOtp, verifyOtp, loginWithPassword, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

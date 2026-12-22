@@ -21,11 +21,14 @@ const hidden = { tabBarItemStyle: { display: 'none' as const }, tabBarButton: ()
 // One app, tabs by role:
 //   Employee: Home · Leads · Meetings · Alerts · Profile
 //   Admin:    Dashboard · Leads · Team · Action · Profile   (Admin alerts are a card on the Action tab)
+//   Developer and Digital Marketing: Attendance · Profile
 export default function TabsLayout() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, attendanceOnly } = useAuth();
   const insets = useSafeAreaInsets();
-  const emp = isAdmin ? hidden : {};
+  const emp = isAdmin || attendanceOnly ? hidden : {};
   const adm = isAdmin ? {} : hidden;
+  const staff = attendanceOnly ? hidden : {};
+  const own = attendanceOnly ? {} : hidden;
   // Unread alerts: the number on the Alerts tab (employees) or on the Action tab (Admin).
   const unread = useUnreadCount(true);
   const unreadBadge = unread > 0 ? (unread > 99 ? '99+' : unread) : undefined;
@@ -54,11 +57,12 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tab('home'), ...emp }} />
       <Tabs.Screen name="dashboard" options={{ title: 'Dashboard', tabBarIcon: tab('home'), ...adm }} />
-      <Tabs.Screen name="leads" options={{ title: 'Leads', tabBarIcon: tab('users') }} />
+      <Tabs.Screen name="leads" options={{ title: 'Leads', tabBarIcon: tab('users'), ...staff }} />
       <Tabs.Screen name="meetings" options={{ title: 'Meetings', tabBarIcon: tab('calendar'), ...emp }} />
       <Tabs.Screen name="team" options={{ title: 'Team', tabBarIcon: tab('target'), ...adm }} />
       <Tabs.Screen name="actions" options={{ title: 'Action', tabBarIcon: tab('alert'), tabBarBadge: isAdmin ? unreadBadge : undefined, ...adm }} />
       <Tabs.Screen name="alerts" options={{ title: 'Alerts', tabBarIcon: tab('bell'), tabBarBadge: unreadBadge, ...emp }} />
+      <Tabs.Screen name="attendance" options={{ title: 'Attendance', tabBarIcon: tab('calendar'), ...own }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tab('user') }} />
     </Tabs>
   );

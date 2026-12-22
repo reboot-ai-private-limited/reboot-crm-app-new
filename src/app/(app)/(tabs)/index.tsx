@@ -116,9 +116,9 @@ function FollowUpRow({ lead, overdue, onPress }: { lead: Lead; overdue: boolean;
   );
 }
 
-// Employee home. Admins start on the Dashboard tab instead.
+// Employee home. Admins start on the Dashboard tab instead, Developer and Digital Marketing on Attendance.
 export default function Home() {
-  const { isAdmin, session } = useAuth();
+  const { isAdmin, attendanceOnly, session } = useAuth();
   const router = useRouter();
   const [counts, setCounts] = useState<Counts | null>(null);
   const [followUps, setFollowUps] = useState<Lead[]>([]);
@@ -131,7 +131,7 @@ export default function Home() {
 
   const load = useCallback(
     async (refresh = false) => {
-      if (isAdmin || !session) return;
+      if (isAdmin || attendanceOnly || !session) return;
       if (refresh) setRefreshing(true);
       const now = new Date();
       const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString();
@@ -155,7 +155,7 @@ export default function Home() {
       setLoaded(true);
       setRefreshing(false);
     },
-    [isAdmin, session],
+    [isAdmin, attendanceOnly, session],
   );
 
   // Refresh whenever Home comes back into view (after working a lead).
@@ -166,6 +166,7 @@ export default function Home() {
   );
 
   if (isAdmin) return <Redirect href="/dashboard" />;
+  if (attendanceOnly) return <Redirect href="/attendance" />;
 
   const due = dueNow(followUps);
   const today = startOfToday();
