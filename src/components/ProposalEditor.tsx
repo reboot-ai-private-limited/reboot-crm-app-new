@@ -17,7 +17,7 @@ const page = (html: string) => `<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data:" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; form-action 'none'; base-uri 'none'" />
 <style>
   body { margin: 0; padding: 12px; font: 15px/1.5 -apple-system, Roboto, sans-serif; color: #0f172a; word-wrap: break-word; }
   #doc { outline: none; min-height: 90vh; }
@@ -90,8 +90,10 @@ export function ProposalEditor({
       <View style={styles.editor}>
         <WebView
           source={source}
-          originWhitelist={['about:*']}
-          onShouldStartLoadWithRequest={(request) => request.url.startsWith('about:')}
+          // Every address has to reach the rule below: the library opens one that fails originWhitelist in the phone's
+          // browser (or another app) without asking us.
+          originWhitelist={['*']}
+          onShouldStartLoadWithRequest={(request) => request.url === 'about:blank'}
           injectedJavaScript={REPORT_CHANGES}
           onMessage={(event) => {
             edited.current = event.nativeEvent.data;
