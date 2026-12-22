@@ -12,7 +12,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { LeadListSkeleton } from '@/components/ui/Skeleton';
 import { PRIORITY_TONE, statusTone } from '@/components/leads/meta';
 import { api } from '@/lib/api';
-import { CANDIDATE_ROLES, claimLead, fetchLeads, Lead, LEAD_STATUSES, moveLeadsToCandidates, MoveToCandidatesResult, reassignLeads, statusLabel, titleCase } from '@/lib/leads';
+import { CANDIDATE_ROLES, claimLead, fetchLeads, Lead, LEAD_STATUSES, moveLeadsToCandidates, MoveToCandidatesResult, reassignLeads, sourceLabel, statusLabel, titleCase } from '@/lib/leads';
 import { dialDigits } from '@/lib/phone';
 import { EmployeeOption, fetchEmployees, ROLE_LABEL } from '@/lib/reporting';
 import { useAuth } from '@/store/auth';
@@ -119,6 +119,8 @@ export default function LeadsScreen() {
   const [statusSel, setStatusSel] = useState<string[]>([]);
   const [prioritySel, setPrioritySel] = useState<string[]>([]);
   const [citySel, setCitySel] = useState<string[]>([]);
+  const [sourceSel, setSourceSel] = useState<string[]>([]);
+  const [categorySel, setCategorySel] = useState<string[]>([]);
   // 'yes' = has a website, 'no' = none. Ticking both is the same as no filter.
   const [websiteSel, setWebsiteSel] = useState<string[]>([]);
   // Admin → All leads only: show the leads of the selected users.
@@ -242,6 +244,8 @@ export default function LeadsScreen() {
   const statusOptions = useMemo(() => optionsFrom(allLeads.map((l) => l.status), statusLabel, LEAD_STATUSES), [allLeads]);
   const priorityOptions = useMemo(() => optionsFrom(allLeads.map((l) => l.priority), (v) => v, PRIORITIES), [allLeads]);
   const cityOptions = useMemo(() => optionsFrom(allLeads.map((l) => l.city?.trim().toLowerCase()), titleCase), [allLeads]);
+  const sourceOptions = useMemo(() => optionsFrom(allLeads.map((l) => l.source), sourceLabel), [allLeads]);
+  const categoryOptions = useMemo(() => optionsFrom(allLeads.map((l) => l.category?.trim()), (v) => v), [allLeads]);
   const websiteOptions = useMemo<FilterOption[]>(() => {
     const withSite = allLeads.filter((l) => !!l.website).length;
     return [
@@ -269,13 +273,15 @@ export default function LeadsScreen() {
           (statusSel.length === 0 || statusSel.includes(l.status)) &&
           (prioritySel.length === 0 || (!!l.priority && prioritySel.includes(l.priority))) &&
           (citySel.length === 0 || citySel.includes(l.city?.trim().toLowerCase() ?? '')) &&
+          (sourceSel.length === 0 || sourceSel.includes(l.source ?? '')) &&
+          (categorySel.length === 0 || categorySel.includes(l.category?.trim() ?? '')) &&
           (websiteSel.length === 0 || websiteSel.includes(l.website ? 'yes' : 'no')) &&
           (activeUserSel.length === 0 || activeUserSel.includes(ownerOf(l)?.id ?? '')),
       ),
-    [allLeads, statusSel, prioritySel, citySel, websiteSel, activeUserSel],
+    [allLeads, statusSel, prioritySel, sourceSel, categorySel, citySel, websiteSel, activeUserSel],
   );
   const total = leads.length;
-  const filtering = statusSel.length + prioritySel.length + citySel.length + websiteSel.length + activeUserSel.length > 0;
+  const filtering = [statusSel, prioritySel, sourceSel, categorySel, citySel, websiteSel, activeUserSel].some((sel) => sel.length > 0);
 
   // Infinite scroll: the next PAGE_SIZE leads, added to the end of the list.
   const hasMore = allLeads.length < serverTotal;
@@ -447,10 +453,12 @@ export default function LeadsScreen() {
       <View style={styles.controls}>
         <FilterChips items={scopes} value={scope} onChange={changeScope} />
         <Field icon="search" placeholder="Search name, company or phone" value={search} onChangeText={setSearch} />
-        {/* One row, side by side. Compact buttons so Status, Priority, City and Website fit; swipe sideways for more (User). */}
+        {/* One row of compact buttons; swipe sideways for the rest (User is last). */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           <MultiSelectFilter compact label="Status" options={statusOptions} selected={statusSel} onChange={setStatusSel} />
           <MultiSelectFilter compact label="Priority" options={priorityOptions} selected={prioritySel} onChange={setPrioritySel} />
+          <MultiSelectFilter compact label="Source" options={sourceOptions} selected={sourceSel} onChange={setSourceSel} />
+          <MultiSelectFilter compact label="Category" options={categoryOptions} selected={categorySel} onChange={setCategorySel} />
           <MultiSelectFilter compact label="City" options={cityOptions} selected={citySel} onChange={setCitySel} />
           <MultiSelectFilter compact label="Website" options={websiteOptions} selected={websiteSel} onChange={setWebsiteSel} />
           {allScope ? <MultiSelectFilter compact label="User" options={userOptions} selected={userSel} onChange={setUserSel} /> : null}
