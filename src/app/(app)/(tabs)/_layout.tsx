@@ -55,7 +55,11 @@ export default function TabsLayout() {
         tabBarBackground: () => <LinearGradient colors={[colors.surface, colors.primarySoft]} style={StyleSheet.absoluteFill} />,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 2 },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tab('home'), ...emp }} />
+      {/* Home is the first tab, so login lands on it. Only employees have it: the others are sent straight to their own
+          first tab, without a blank Home screen in between. */}
+      <Tabs.Protected guard={!isAdmin && !attendanceOnly} redirectTo={isAdmin ? 'dashboard' : 'attendance'}>
+        <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tab('home') }} />
+      </Tabs.Protected>
       <Tabs.Screen name="dashboard" options={{ title: 'Dashboard', tabBarIcon: tab('home'), ...adm }} />
       <Tabs.Screen name="leads" options={{ title: 'Leads', tabBarIcon: tab('users'), ...staff }} />
       <Tabs.Screen name="meetings" options={{ title: 'Meetings', tabBarIcon: tab('calendar'), ...emp }} />

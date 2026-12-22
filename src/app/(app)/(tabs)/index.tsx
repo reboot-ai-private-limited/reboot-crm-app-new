@@ -1,4 +1,4 @@
-import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StatsSkeleton } from '@/components/ui/Skeleton';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -116,7 +116,7 @@ function FollowUpRow({ lead, overdue, onPress }: { lead: Lead; overdue: boolean;
   );
 }
 
-// Employee home. Admins start on the Dashboard tab instead, Developer and Digital Marketing on Attendance.
+// Employee home. Admins start on the Dashboard tab instead, Developer and Digital Marketing on Attendance (see _layout).
 export default function Home() {
   const { isAdmin, attendanceOnly, session } = useAuth();
   const router = useRouter();
@@ -164,9 +164,6 @@ export default function Home() {
       load();
     }, [load]),
   );
-
-  if (isAdmin) return <Redirect href="/dashboard" />;
-  if (attendanceOnly) return <Redirect href="/attendance" />;
 
   const due = dueNow(followUps);
   const today = startOfToday();
