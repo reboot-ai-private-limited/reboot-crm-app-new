@@ -4,6 +4,9 @@ import { StatsSkeleton } from '@/components/ui/Skeleton';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import MyAttendance from './attendance';
+import Dashboard from './dashboard';
+
 import { AppText } from '@/components/ui/AppText';
 import { Icon, IconName } from '@/components/ui/Icon';
 import { Avatar, Card, GradientCard, IconBadge, Row, SectionHeader } from '@/components/ui/layout';
@@ -116,9 +119,16 @@ function FollowUpRow({ lead, overdue, onPress }: { lead: Lead; overdue: boolean;
   );
 }
 
-// Employee home. Admins start on the Dashboard tab instead, Developer and Digital Marketing on Attendance (see _layout).
-export default function Home() {
-  const { isAdmin, attendanceOnly, session } = useAuth();
+// The first tab: Admins get the Dashboard, Developer and Digital Marketing their Attendance, everyone else the employee home.
+export default function FirstTab() {
+  const { isAdmin, attendanceOnly } = useAuth();
+  if (isAdmin) return <Dashboard />;
+  if (attendanceOnly) return <MyAttendance />;
+  return <Home />;
+}
+
+function Home() {
+  const { session } = useAuth();
   const router = useRouter();
   const [counts, setCounts] = useState<Counts | null>(null);
   const [followUps, setFollowUps] = useState<Lead[]>([]);
@@ -131,7 +141,7 @@ export default function Home() {
 
   const load = useCallback(
     async (refresh = false) => {
-      if (isAdmin || attendanceOnly || !session) return;
+      if (!session) return;
       if (refresh) setRefreshing(true);
       const now = new Date();
       const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString();
@@ -155,7 +165,7 @@ export default function Home() {
       setLoaded(true);
       setRefreshing(false);
     },
-    [isAdmin, attendanceOnly, session],
+    [session],
   );
 
   // Refresh whenever Home comes back into view (after working a lead).

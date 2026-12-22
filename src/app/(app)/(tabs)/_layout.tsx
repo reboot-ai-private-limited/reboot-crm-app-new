@@ -28,7 +28,6 @@ export default function TabsLayout() {
   const emp = isAdmin || attendanceOnly ? hidden : {};
   const adm = isAdmin ? {} : hidden;
   const staff = attendanceOnly ? hidden : {};
-  const own = attendanceOnly ? {} : hidden;
   // Unread alerts: the number on the Alerts tab (employees) or on the Action tab (Admin).
   const unread = useUnreadCount(true);
   const unreadBadge = unread > 0 ? (unread > 99 ? '99+' : unread) : undefined;
@@ -55,18 +54,23 @@ export default function TabsLayout() {
         tabBarBackground: () => <LinearGradient colors={[colors.surface, colors.primarySoft]} style={StyleSheet.absoluteFill} />,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 2 },
       }}>
-      {/* Home is the first tab, so login lands on it. Only employees have it: the others are sent straight to their own
-          first tab, without a blank Home screen in between. */}
-      <Tabs.Protected guard={!isAdmin && !attendanceOnly} redirectTo={isAdmin ? 'dashboard' : 'attendance'}>
-        <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tab('home') }} />
-      </Tabs.Protected>
-      <Tabs.Screen name="dashboard" options={{ title: 'Dashboard', tabBarIcon: tab('home'), ...adm }} />
+      {/* The app always opens on the first tab, so it shows each role's own first screen itself (see index.tsx). Redirecting
+          to another tab instead left that screen blank or never loading. */}
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: isAdmin ? 'Dashboard' : attendanceOnly ? 'Attendance' : 'Home',
+          tabBarIcon: tab(attendanceOnly ? 'calendar' : 'home'),
+        }}
+      />
+      {/* Shown inside the first tab, so they have no tab of their own. */}
+      <Tabs.Screen name="dashboard" options={hidden} />
       <Tabs.Screen name="leads" options={{ title: 'Leads', tabBarIcon: tab('users'), ...staff }} />
       <Tabs.Screen name="meetings" options={{ title: 'Meetings', tabBarIcon: tab('calendar'), ...emp }} />
       <Tabs.Screen name="team" options={{ title: 'Team', tabBarIcon: tab('target'), ...adm }} />
       <Tabs.Screen name="actions" options={{ title: 'Action', tabBarIcon: tab('alert'), tabBarBadge: isAdmin ? unreadBadge : undefined, ...adm }} />
       <Tabs.Screen name="alerts" options={{ title: 'Alerts', tabBarIcon: tab('bell'), tabBarBadge: unreadBadge, ...emp }} />
-      <Tabs.Screen name="attendance" options={{ title: 'Attendance', tabBarIcon: tab('calendar'), ...own }} />
+      <Tabs.Screen name="attendance" options={hidden} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tab('user') }} />
     </Tabs>
   );
