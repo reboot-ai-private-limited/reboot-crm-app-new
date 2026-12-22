@@ -1,4 +1,16 @@
 import { api } from './api';
+import type { Achievements, PayableRow } from './performance';
+
+/** Admin: every employee's days for a month ("YYYY-MM"), newest employee first. Drafts are not included. */
+export async function fetchPayableDays(month: string) {
+  const res = await api<{ rows: PayableRow[] }>('/reporting/payable-days', { query: { month } });
+  return res.rows;
+}
+
+/** Admin: target, achieved and collected per employee per month of a financial year ("2026-2027"). */
+export function fetchAchievements(financialYear: string) {
+  return api<Achievements>('/reporting/achievements', { query: { financialYear } });
+}
 
 /**
  * One employee's row from GET /reporting/dashboard-table. Counts cover the requested date range:

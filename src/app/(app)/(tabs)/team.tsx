@@ -142,6 +142,9 @@ export default function Team() {
           <Button label="Add employee" icon="plus" small flex onPress={() => router.push('/team/new')} />
           <Button label="Add target" icon="target" variant="outline" small flex onPress={() => router.push('/team/target')} />
         </Row>
+        <View style={styles.addButtons}>
+          <Button label="Payable days and target charts" icon="target" variant="soft" small onPress={() => router.push('/team/performance')} />
+        </View>
         <Row gap={8}>
           <DateRangeFilter
             from={from}
