@@ -7,13 +7,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { Card, FilterChips, Header, IconBadge, IconButton, Row } from '@/components/ui/layout';
+import { Card, FilterChips, Header, IconBadge, IconButton, Row, Segmented } from '@/components/ui/layout';
 import {
   AppNotification,
   fetchNotifications,
   isMeetingNotification,
   markAllNotificationsRead,
   markNotificationRead,
+  NOTIFICATION_TABS,
+  NotificationList,
   notificationStyle,
   setUnreadCount,
   timeAgo,
@@ -26,7 +28,7 @@ function NotificationRow({ item, onPress }: { item: AppNotification; onPress: ()
   const style = notificationStyle[item.type] ?? { icon: 'bell' as const, tone: 'slate' as const };
   const unread = !item.readAt;
   // Meeting notifications are always shown as important: amber card, meeting icon, bold text, an "Important" tag.
-  const meeting = isMeetingNotification(item.type);
+  const meeting = isMeetingNotification(item.type, item.title);
   return (
     <Card
       style={{ ...styles.row, ...(unread ? styles.rowUnread : null), ...(meeting ? (unread ? styles.rowMeeting : styles.rowMeetingRead) : null) }}
@@ -65,6 +67,11 @@ export default function AlertsScreen() {
   const router = useRouter();
   const [filter, setFilter] = useState('All');
   const unreadOnly = filter === 'Unread';
+  const [tab, setTab] = useState<string>(NOTIFICATION_TABS[0].label);
+  const group = NOTIFICATION_TABS.find((t) => t.label === tab)?.group;
+  // Unread across everything and per tab, as the server counts them (not only the rows loaded so far).
+  const [unread, setUnread] = useState(0);
+  const [unreadByGroup, setUnreadByGroup] = useState<NotificationList['unreadByGroup']>();
   const [items, setItems] = useState<AppNotification[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -80,11 +87,13 @@ export default function AlertsScreen() {
       const id = ++requestId.current;
       if (mode === 'refresh') setRefreshing(true);
       try {
-        const res = await fetchNotifications({ unread: unreadOnly });
+        const res = await fetchNotifications({ unread: unreadOnly, group });
         if (id !== requestId.current) return;
         setItems(res.data);
         setTotal(res.total);
         setPage(1);
+        setUnread(res.unread);
+        setUnreadByGroup(res.unreadByGroup);
         setUnreadCount(res.unread);
         setError('');
       } catch (e) {
@@ -96,8 +105,17 @@ export default function AlertsScreen() {
         }
       }
     },
-    [unreadOnly],
+    [unreadOnly, group],
   );
+
+  // Another tab or filter shows the skeleton, not the previous tab's rows.
+  const changeView = (apply: () => void) => {
+    setLoaded(false);
+    setItems([]);
+    setTotal(0);
+    setError('');
+    apply();
+  };
 
   // Refresh whenever the tab is shown or the filter changes, so new notifications are there on return.
   useFocusEffect(
@@ -108,8 +126,10 @@ export default function AlertsScreen() {
 
   const loadMore = async () => {
     setLoadingMore(true);
+    const id = requestId.current;
     try {
-      const res = await fetchNotifications({ unread: unreadOnly, page: page + 1 });
+      const res = await fetchNotifications({ unread: unreadOnly, group, page: page + 1 });
+      if (id !== requestId.current) return; // the tab or filter changed meanwhile
       // Keep what is already shown; skip anything that arrived twice because new notifications shifted the pages.
       setItems((cur) => [...cur, ...res.data.filter((n) => !cur.some((c) => c._id === n._id))]);
       setTotal(res.total);
@@ -142,17 +162,18 @@ export default function AlertsScreen() {
     load('initial');
   };
 
-  const unreadShown = items.filter((n) => !n.readAt).length;
+  const counts = Object.fromEntries(NOTIFICATION_TABS.map((t) => [t.label, t.group ? (unreadByGroup?.[t.group] ?? 0) : unread]));
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <Header
         title="Alerts"
-        subtitle={!loaded ? 'Loading…' : unreadShown ? `${unreadShown} unread` : 'You are all caught up'}
-        right={unreadShown ? <IconButton icon="check" onPress={readAll} /> : undefined}
+        subtitle={!loaded ? 'Loading…' : unread ? `${unread} unread` : 'You are all caught up'}
+        right={unread ? <IconButton icon="check" onPress={readAll} /> : undefined}
       />
       <View style={styles.controls}>
-        <FilterChips items={FILTERS} value={filter} onChange={setFilter} />
+        <FilterChips items={NOTIFICATION_TABS.map((t) => t.label)} value={tab} counts={counts} onChange={(v) => v !== tab && changeView(() => setTab(v))} />
+        <Segmented items={FILTERS} value={filter} onChange={(v) => v !== filter && changeView(() => setFilter(v))} />
       </View>
 
       {!loaded ? (
@@ -168,7 +189,12 @@ export default function AlertsScreen() {
             <View style={styles.empty}>
               <Icon name={error ? 'alert' : 'bell'} size={32} color={error ? 'danger' : 'textSubtle'} />
               <AppText color={error ? 'danger' : 'textMuted'} align="center">
-                {error || (unreadOnly ? 'No unread alerts.' : 'No alerts yet. Follow-ups, meetings and new leads show up here.')}
+                {error ||
+                  (unreadOnly
+                    ? 'No unread alerts.'
+                    : group
+                      ? `No ${tab} alerts yet.`
+                      : 'No alerts yet. Follow-ups, meetings and new leads show up here.')}
               </AppText>
               {error ? (
                 <AppText color="primary" weight="600" onPress={() => load('initial')}>
@@ -192,7 +218,7 @@ export default function AlertsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  controls: { paddingHorizontal: 20, paddingBottom: 12 },
+  controls: { paddingHorizontal: 20, paddingBottom: 12, gap: 10 },
   list: { paddingHorizontal: 20, paddingBottom: 40, gap: 10, flexGrow: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   rowUnread: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },

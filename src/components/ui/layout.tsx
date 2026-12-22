@@ -163,16 +163,25 @@ export function Segmented({ items, value, onChange }: { items: string[]; value: 
   );
 }
 
-export function FilterChips({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
+/** `counts`: an optional badge per item (shown when above 0), e.g. unread alerts per tab. */
+export function FilterChips({ items, value, onChange, counts }: { items: string[]; value: string; onChange: (v: string) => void; counts?: Record<string, number> }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {items.map((i) => {
         const on = i === value;
+        const count = counts?.[i] ?? 0;
         return (
           <Pressable key={i} onPress={() => onChange(i)} style={[styles.pill, on ? { backgroundColor: colors.primary } : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]}>
             <AppText variant="label" color={on ? 'surface' : 'textMuted'}>
               {i}
             </AppText>
+            {count > 0 ? (
+              <View style={[styles.pillCount, { backgroundColor: on ? colors.surface : colors.danger }]}>
+                <AppText variant="caption" weight="600" color={on ? 'primary' : 'surface'}>
+                  {count > 99 ? '99+' : count}
+                </AppText>
+              </View>
+            ) : null}
           </Pressable>
         );
       })}
@@ -273,7 +282,8 @@ const styles = StyleSheet.create({
   iconBadge: { padding: 10, borderRadius: radius.md, alignSelf: 'flex-start' },
   segment: { flexDirection: 'row', backgroundColor: colors.slateSoft, borderRadius: radius.md, padding: 4, gap: 4 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 9 },
-  pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill },
+  pillCount: { minWidth: 18, alignItems: 'center', paddingHorizontal: 5, borderRadius: radius.pill },
   track: { height: 6, borderRadius: 4, backgroundColor: colors.slateSoft, overflow: 'hidden' },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
   input: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },

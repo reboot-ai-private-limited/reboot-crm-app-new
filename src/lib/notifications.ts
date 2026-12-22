@@ -20,7 +20,26 @@ export type NotificationType =
   | 'LEAD_DEAD'
   | 'DEAL_CLOSED'
   | 'RENEWAL_DUE'
-  | 'SERVICE_EXPIRED';
+  | 'SERVICE_EXPIRED'
+  | 'EMAIL_REPLY'
+  | 'EMAIL_BOUNCED'
+  | 'EMAIL_PROBLEM'
+  | 'CAMPAIGN_FINISHED'
+  | 'CAMPAIGN_PAUSED'
+  | 'WHATSAPP_MESSAGE'
+  | 'WHATSAPP_NEW_LEAD'
+  | 'WHATSAPP_AI_REQUEST';
+
+/** The tabs of the Alerts screen: the same groups as the web bell (GROUP_TYPES on the server decides what is in each). */
+export const NOTIFICATION_TABS = [
+  { label: 'All', group: undefined },
+  { label: 'Leads', group: 'LEADS' },
+  { label: 'Meetings', group: 'MEETINGS' },
+  { label: 'Email', group: 'EMAIL' },
+  { label: 'WhatsApp', group: 'WHATSAPP' },
+  { label: 'Renewals', group: 'BILLING' },
+] as const;
+export type NotificationGroup = NonNullable<(typeof NOTIFICATION_TABS)[number]['group']>;
 
 export type AppNotification = {
   _id: string;
@@ -35,12 +54,12 @@ export type AppNotification = {
   createdAt: string;
 };
 
-export type NotificationList = { data: AppNotification[]; total: number; unread: number; page: number; limit: number };
+export type NotificationList = { data: AppNotification[]; total: number; unread: number; unreadByGroup?: Record<NotificationGroup, number>; page: number; limit: number };
 
 export const PAGE_SIZE = 20;
 
-export function fetchNotifications(opts: { unread?: boolean; page?: number } = {}) {
-  return api<NotificationList>('/notifications', { query: { unread: opts.unread ? 'true' : undefined, page: opts.page ?? 1, limit: PAGE_SIZE } });
+export function fetchNotifications(opts: { unread?: boolean; group?: NotificationGroup; page?: number } = {}) {
+  return api<NotificationList>('/notifications', { query: { unread: opts.unread ? 'true' : undefined, group: opts.group, page: opts.page ?? 1, limit: PAGE_SIZE } });
 }
 
 export async function markNotificationRead(id: string) {
@@ -68,11 +87,20 @@ export const notificationStyle: Record<NotificationType, { icon: IconName; tone:
   DEAL_CLOSED: { icon: 'check', tone: 'success' },
   RENEWAL_DUE: { icon: 'refresh', tone: 'warning' },
   SERVICE_EXPIRED: { icon: 'refresh', tone: 'danger' },
+  EMAIL_REPLY: { icon: 'mail', tone: 'primary' },
+  EMAIL_BOUNCED: { icon: 'mail', tone: 'danger' },
+  EMAIL_PROBLEM: { icon: 'mail', tone: 'danger' },
+  CAMPAIGN_FINISHED: { icon: 'mail', tone: 'success' },
+  CAMPAIGN_PAUSED: { icon: 'mail', tone: 'warning' },
+  WHATSAPP_MESSAGE: { icon: 'chat', tone: 'success' },
+  WHATSAPP_NEW_LEAD: { icon: 'chat', tone: 'primary' },
+  WHATSAPP_AI_REQUEST: { icon: 'chat', tone: 'purple' },
 };
 
 /** "just now", "5 min ago", "3 h ago", "2 d ago", then the date. */
 /** Meeting notifications are always shown as important (highlighted), whatever their priority. Same rule as the web. */
-export const isMeetingNotification = (t?: string) => !!t && t.startsWith('MEETING_');
+export const isMeetingNotification = (t?: string, title?: string) =>
+  (!!t && t.startsWith('MEETING_')) || (t === 'WHATSAPP_AI_REQUEST' && !!title && title.startsWith('Meeting requested'));
 
 export function timeAgo(iso: string, now = Date.now()): string {
   const mins = Math.floor((now - new Date(iso).getTime()) / 60_000);
