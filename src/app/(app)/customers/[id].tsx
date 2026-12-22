@@ -244,7 +244,7 @@ export default function CustomerDetailsScreen() {
         <SectionHeader title={`Invoices (${invoices.length})`} />
         {invoices.length > 0 ? (
           <AppText variant="caption" color="textSubtle">
-            The customer sees a Receipt (number hidden) until it is fully paid, then the Proforma invoice.
+            The customer sees a Payment Receipt (number hidden) until it is fully paid, then the Proforma invoice.
           </AppText>
         ) : null}
         {invoices.length === 0 ? (
@@ -259,9 +259,9 @@ export default function CustomerDetailsScreen() {
                     <AppText variant="section" numberOfLines={1}>
                       {documentNumberOf(inv)}
                     </AppText>
-                    {/* What the customer sees: a Receipt (RE/…) until fully paid, then a Proforma invoice (RB/…). */}
+                    {/* What the customer sees: a Payment Receipt (RE/…) until fully paid, then a Proforma invoice (RB/…). */}
                     <AppText variant="caption" color={inv.status === 'PAID' ? 'success' : 'textSubtle'}>
-                      {inv.status === 'PAID' ? 'Proforma invoice' : 'Receipt'} · {inv.invoiceNumber}
+                      {inv.status === 'PAID' ? 'Proforma invoice' : 'Payment Receipt'} · {inv.invoiceNumber}
                     </AppText>
                   </View>
                   <Pill label={inv.status} tone={INVOICE_TONE[inv.status] ?? ['slate', 'slateSoft']} />
