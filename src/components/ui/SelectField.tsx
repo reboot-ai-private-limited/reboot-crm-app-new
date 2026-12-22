@@ -87,7 +87,7 @@ export function SelectField({
           style={{ flex: 1 }}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           ListEmptyComponent={
-            canAdd ? null : (
+            canAdd ? undefined : (
               <AppText color="textMuted" align="center" style={{ marginTop: 24 }}>
                 No matches.
               </AppText>

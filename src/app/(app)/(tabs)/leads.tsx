@@ -480,7 +480,7 @@ export default function LeadsScreen() {
           contentContainerStyle={styles.list}
           onEndReached={() => void loadMore()}
           onEndReachedThreshold={0.6}
-          ListFooterComponent={loadingMore ? <View style={{ marginTop: 12, marginHorizontal: -20 }}><LeadListSkeleton count={2} /></View> : null}
+          ListFooterComponent={loadingMore ? <View style={{ marginTop: 12, marginHorizontal: -20 }}><LeadListSkeleton count={2} /></View> : undefined}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load('refresh')} tintColor={colors.primary} />}
           ListEmptyComponent={
             <View style={styles.empty}>

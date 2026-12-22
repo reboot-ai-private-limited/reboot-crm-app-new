@@ -67,8 +67,7 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "dynamic",
-            "enableSceneSupport": true
+            "useFrameworks": "dynamic"
           }
         }
       ]

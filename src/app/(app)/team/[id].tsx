@@ -1,13 +1,14 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ListSkeleton, StatsSkeleton } from '@/components/ui/Skeleton';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Icon, IconName } from '@/components/ui/Icon';
 import { Avatar, Card, Header, IconButton, Row, SectionHeader, Track } from '@/components/ui/layout';
+import { Pager } from '@/components/ui/Pager';
 import { activityMeta, eventDetail } from '@/components/leads/meta';
 import { rupees } from '@/lib/customers';
 import { Activity, mapUrl } from '@/lib/leads';
@@ -40,23 +41,6 @@ function Stat({ label, value, icon, tone }: { label: string; value: number | str
       </Row>
       <AppText variant="section">{value}</AppText>
     </View>
-  );
-}
-
-/** "< September 2026 >" / "< Today >" pager. `next` is disabled when it would go into the future. */
-function Pager({ label, onPrev, onNext, nextDisabled }: { label: string; onPrev: () => void; onNext: () => void; nextDisabled: boolean }) {
-  return (
-    <Row style={styles.pager}>
-      <Pressable onPress={onPrev} hitSlop={10} style={styles.pagerBtn}>
-        <Icon name="chevL" size={18} />
-      </Pressable>
-      <AppText weight="600" align="center" style={{ flex: 1 }}>
-        {label}
-      </AppText>
-      <Pressable onPress={nextDisabled ? undefined : onNext} hitSlop={10} style={[styles.pagerBtn, nextDisabled && { opacity: 0.3 }]}>
-        <Icon name="chevR" size={18} />
-      </Pressable>
-    </Row>
   );
 }
 
@@ -252,7 +236,7 @@ export default function TeamMember() {
   );
 
   // Tapping a day in Attendance scrolls down to that day's activity.
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const activityY = useRef(0);
   const showDay = (d: Date) => {
     pickDay(d);
@@ -539,8 +523,6 @@ export default function TeamMember() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, paddingTop: 8, paddingBottom: 40, gap: 16 },
-  pager: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 6 },
-  pagerBtn: { padding: 6, borderRadius: 8 },
   statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   docRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.primarySoft },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

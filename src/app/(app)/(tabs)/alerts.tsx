@@ -182,7 +182,7 @@ export default function AlertsScreen() {
               <View style={{ paddingTop: 4 }}>
                 <Button label="Load more" variant="outline" loading={loadingMore} onPress={loadMore} />
               </View>
-            ) : null
+            ) : undefined
           }
         />
       )}

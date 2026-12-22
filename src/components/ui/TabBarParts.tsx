@@ -20,7 +20,6 @@ export function TabButton({ children, style, onPress, onLongPress, accessibility
       onPressIn={() => to(0.92)}
       onPressOut={() => to(1)}
       android_disableSound
-      android_ripple={null}
       accessibilityRole="tab"
       accessibilityState={accessibilityState}
       accessibilityLabel={accessibilityLabel}

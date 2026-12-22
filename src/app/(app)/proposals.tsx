@@ -160,7 +160,7 @@ export default function ProposalsScreen() {
           onEndReached={() => {
             if (!loadingMore && !error && page < totalPages) load(page + 1, 'more');
           }}
-          ListFooterComponent={loadingMore ? <View style={{ marginTop: 12, marginHorizontal: -20 }}><ListSkeleton count={2} /></View> : null}
+          ListFooterComponent={loadingMore ? <View style={{ marginTop: 12, marginHorizontal: -20 }}><ListSkeleton count={2} /></View> : undefined}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Icon name={error ? 'alert' : 'file'} size={32} color={error ? 'danger' : 'textSubtle'} />
