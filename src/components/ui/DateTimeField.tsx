@@ -28,6 +28,7 @@ export function DateTimeField({
   maximumDate,
   dateOnly,
   compact,
+  empty,
 }: {
   label: string;
   value: Date;
@@ -37,6 +38,8 @@ export function DateTimeField({
   dateOnly?: boolean;
   /** Small one-line button with the label inside it (for filter bars). */
   compact?: boolean;
+  /** Compact only: no date chosen yet. Shows "Any"; the picker still opens on `value`. */
+  empty?: boolean;
 }) {
   const [iosOpen, setIosOpen] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -81,7 +84,7 @@ export function DateTimeField({
             {label}
           </AppText>
           <AppText variant="label" weight="600" numberOfLines={1} style={{ flex: 1 }}>
-            {value.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })}
+            {empty ? 'Any' : value.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })}
           </AppText>
           <Icon name="calendar" size={14} color="textSubtle" />
         </Pressable>

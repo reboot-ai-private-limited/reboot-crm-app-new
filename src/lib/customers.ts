@@ -19,7 +19,13 @@ export type CustomerRow = {
   totalPaid: number;
   totalReceivable: number;
   services: { name: string; expiryDate?: string | null }[];
+  /** The soonest expiry still to come, and the oldest one already past. */
+  nextRenewalDate?: string | null;
+  overdueRenewalDate?: string | null;
 };
+
+/** 'soon' = expires within 30 days (the server decides), 'overdue' = already expired. */
+export type RenewalFilter = 'soon' | 'overdue';
 
 export type CustomerPage = { data: CustomerRow[]; total: number };
 
@@ -79,10 +85,16 @@ export function fetchCustomers(opts: { page: number; search?: string }) {
  * Every customer matching the search, read in pages of 100 (capped at 3,000).
  * The customers screen filters by several employees at once, which the API cannot do.
  */
-export async function fetchAllCustomers(opts: { search?: string }): Promise<CustomerRow[]> {
+export async function fetchAllCustomers(opts: {
+  search?: string;
+  renewal?: RenewalFilter;
+  /** YYYY-MM-DD. The expiry date with a renewal filter, else the onboarding date. */
+  dateFrom?: string;
+  dateTo?: string;
+}): Promise<CustomerRow[]> {
   const all: CustomerRow[] = [];
   for (let page = 1; page <= 30; page++) {
-    const res = await api<CustomerPage>('/customers', { query: { page, limit: 100, search: opts.search?.trim() } });
+    const res = await api<CustomerPage>('/customers', { query: { page, limit: 100, search: opts.search?.trim(), renewal: opts.renewal, dateFrom: opts.dateFrom, dateTo: opts.dateTo } });
     all.push(...res.data);
     if (all.length >= res.total || res.data.length === 0) break;
   }

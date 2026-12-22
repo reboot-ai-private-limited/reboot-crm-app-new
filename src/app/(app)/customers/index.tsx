@@ -6,15 +6,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
 import { Icon } from '@/components/ui/Icon';
-import { Avatar, Card, Field, Header, Row } from '@/components/ui/layout';
+import { DatePairFilter } from '@/components/ui/DatePairFilter';
+import { Avatar, Card, Field, Header, Row, Segmented } from '@/components/ui/layout';
 import { MultiSelectFilter } from '@/components/ui/MultiSelectFilter';
-import { CustomerRow, fetchAllCustomers, rmName, rupees } from '@/lib/customers';
+import { CustomerRow, fetchAllCustomers, RenewalFilter, rmName, rupees } from '@/lib/customers';
 import { titleCase } from '@/lib/leads';
 import { dialDigits } from '@/lib/phone';
+import { ymd } from '@/lib/reporting';
 import { useAuth } from '@/store/auth';
 import { colors } from '@/theme';
 
-function CustomerCard({ customer, onPress }: { customer: CustomerRow; onPress: () => void }) {
+const TABS = ['All', 'Expiring Soon', 'Expired'];
+const TAB_FILTER: Record<string, RenewalFilter | undefined> = { 'Expiring Soon': 'soon', Expired: 'overdue' };
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+function CustomerCard({ customer, renewal, onPress }: { customer: CustomerRow; renewal?: RenewalFilter; onPress: () => void }) {
+  // The date that put this customer on the Expiring Soon or Expired tab.
+  const expiry = renewal === 'soon' ? customer.nextRenewalDate : renewal === 'overdue' ? customer.overdueRenewalDate : null;
   const name = customer.businessName || customer.contactName;
   const sub = [customer.contactName, titleCase(customer.city)].filter(Boolean).join(' · ');
   const services = customer.services.map((s) => s.name).join(', ');
@@ -45,6 +54,11 @@ function CustomerCard({ customer, onPress }: { customer: CustomerRow; onPress: (
           {services}
         </AppText>
       ) : null}
+      {expiry ? (
+        <AppText variant="label" weight="600" color={renewal === 'overdue' ? 'danger' : 'warning'}>
+          {renewal === 'overdue' ? 'Expired' : 'Expires'} {shortDate(expiry)}
+        </AppText>
+      ) : null}
       {/* The server sends no totals to someone who does not see customers' money. */}
       {customer.totalPaid !== undefined ? (
         <Row gap={8}>
@@ -73,14 +87,24 @@ export default function CustomersScreen() {
   // Admin: filter by the employee(s) the customers belong to.
   const [employeeSel, setEmployeeSel] = useState<string[]>([]);
 
-  // Every customer matching the search; the employee filter is applied on top.
+  const [tab, setTab] = useState(TABS[0]);
+  const [dateFrom, setDateFrom] = useState<Date | null>(null);
+  const [dateTo, setDateTo] = useState<Date | null>(null);
+  const renewal = TAB_FILTER[tab];
+  const from = dateFrom ? ymd(dateFrom) : undefined;
+  const to = dateTo ? ymd(dateTo) : undefined;
+  // What the dates mean on this tab.
+  const dateLabel = renewal === 'soon' ? 'Expires' : renewal === 'overdue' ? 'Expired' : 'Onboarded';
+
+  // Every customer matching the search, tab and dates; the employee filter is applied on top.
   const [allCustomers, setAllCustomers] = useState<CustomerRow[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const requestId = useRef(0);
-  // The list is 'loading' until a response for the current search has arrived.
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const loading = loadedKey !== query;
+  // The list is 'loading' until a response for the current search, tab and dates has arrived.
+  const filters = useMemo(() => ({ search: query, renewal, dateFrom: from, dateTo: to }), [query, renewal, from, to]);
+  const [loadedKey, setLoadedKey] = useState<object | null>(null);
+  const loading = loadedKey !== filters;
 
   // Debounce typing so we don't hit the API on every key.
   useEffect(() => {
@@ -94,25 +118,25 @@ export default function CustomersScreen() {
       if (mode === 'refresh') setRefreshing(true);
       setError('');
       try {
-        const res = await fetchAllCustomers({ search: query });
+        const res = await fetchAllCustomers(filters);
         if (id !== requestId.current) return; // a newer search superseded this one
         setAllCustomers(res);
       } catch (e) {
         if (id === requestId.current) setError((e as Error).message);
       } finally {
         if (id === requestId.current) {
-          setLoadedKey(query);
+          setLoadedKey(filters);
           setRefreshing(false);
         }
       }
     },
-    [query],
+    [filters],
   );
 
-  // (Re)load whenever the search changes. State is only set after the await.
+  // (Re)load whenever the search, tab or dates change. State is only set after the await.
   useEffect(() => {
     const id = ++requestId.current;
-    fetchAllCustomers({ search: query })
+    fetchAllCustomers(filters)
       .then((res) => {
         if (id !== requestId.current) return;
         setAllCustomers(res);
@@ -122,9 +146,9 @@ export default function CustomersScreen() {
         if (id === requestId.current) setError(e.message);
       })
       .finally(() => {
-        if (id === requestId.current) setLoadedKey(query);
+        if (id === requestId.current) setLoadedKey(filters);
       });
-  }, [query]);
+  }, [filters]);
 
   // Employee options come from the customers that are actually there.
   const employeeOptions = useMemo(() => {
@@ -142,6 +166,19 @@ export default function CustomersScreen() {
     [allCustomers, employeeSel],
   );
   const total = customers.length;
+  const filtered = !!(query || renewal || from || to || employeeSel.length > 0);
+
+  const clearDates = () => {
+    setDateFrom(null);
+    setDateTo(null);
+  };
+  // A new tab starts clean: its dates mean something else, and its employees may differ.
+  const changeTab = (next: string) => {
+    if (next === tab) return;
+    setTab(next);
+    clearDates();
+    setEmployeeSel([]);
+  };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -151,12 +188,20 @@ export default function CustomersScreen() {
         back
       />
       <View style={styles.controls}>
+        <Segmented items={TABS} value={tab} onChange={changeTab} />
         <Field icon="search" placeholder="Search name, business or phone" value={search} onChangeText={setSearch} />
-        {isAdmin ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            <MultiSelectFilter label="Employee" options={employeeOptions} selected={employeeSel} onChange={setEmployeeSel} />
-          </ScrollView>
-        ) : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {isAdmin ? <MultiSelectFilter label="Employee" options={employeeOptions} selected={employeeSel} onChange={setEmployeeSel} /> : null}
+          <DatePairFilter
+            label={dateLabel}
+            from={dateFrom}
+            to={dateTo}
+            onChange={(nextFrom, nextTo) => {
+              setDateFrom(nextFrom);
+              setDateTo(nextTo);
+            }}
+          />
+        </ScrollView>
       </View>
 
       {loading ? (
@@ -166,7 +211,7 @@ export default function CustomersScreen() {
           data={customers}
           keyExtractor={(c) => c._id}
           renderItem={({ item }) => (
-            <CustomerCard customer={item} onPress={() => router.push({ pathname: '/customers/[id]', params: { id: item._id } })} />
+            <CustomerCard customer={item} renewal={renewal} onPress={() => router.push({ pathname: '/customers/[id]', params: { id: item._id } })} />
           )}
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load('refresh')} tintColor={colors.primary} />}
@@ -174,7 +219,7 @@ export default function CustomersScreen() {
             <View style={styles.empty}>
               <Icon name={error ? 'alert' : 'briefcase'} size={32} color={error ? 'danger' : 'textSubtle'} />
               <AppText color={error ? 'danger' : 'textMuted'} align="center">
-                {error || (query || employeeSel.length > 0 ? 'No customers match your search.' : 'No customers yet. Close a deal on a lead to create one.')}
+                {error || (filtered ? 'No customers match these filters.' : 'No customers yet. Close a deal on a lead to create one.')}
               </AppText>
               {error ? (
                 <AppText color="primary" weight="600" onPress={() => load('initial')}>
