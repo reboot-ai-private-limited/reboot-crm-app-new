@@ -28,7 +28,7 @@ export function PasswordLogin() {
 
   return (
     <>
-      <Field large label="User ID" icon="user" value={userId} onChangeText={setUserId} autoCapitalize="none" maxLength={30} />
+      <Field large label="User ID" placeholder="Enter your user ID" icon="user" value={userId} onChangeText={setUserId} autoCapitalize="none" maxLength={30} />
       <Field large secure label="Password" icon="lock" value={password} onChangeText={setPassword} autoCapitalize="none" />
       {error ? (
         <AppText variant="label" color="danger">
