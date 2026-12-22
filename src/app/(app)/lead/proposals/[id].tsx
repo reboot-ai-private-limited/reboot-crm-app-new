@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Card, Field, Header, Row } from '@/components/ui/layout';
 import { Sheet } from '@/components/ui/Sheet';
 import { EmailDocumentForm } from '@/components/EmailDocumentForm';
+import { ProposalEditor } from '@/components/ProposalEditor';
 import { fetchLead, Lead } from '@/lib/leads';
 import {
   fetchProposals,
@@ -50,6 +51,7 @@ function ProposalCard({
   onError,
   onEmail,
   onWhatsApp,
+  onEdit,
   sending,
   hasMobile,
 }: {
@@ -57,6 +59,8 @@ function ProposalCard({
   now: number;
   onError: (m: string) => void;
   onEmail: () => void;
+  /** Absent when the proposal cannot be edited (archived lead). */
+  onEdit?: () => void;
   onWhatsApp: () => void;
   sending: boolean;
   hasMobile: boolean;
@@ -130,6 +134,7 @@ function ProposalCard({
           {link ? <Button label="Email" icon="mail" variant="outline" small flex onPress={onEmail} /> : null}
         </Row>
       ) : null}
+      {onEdit ? <Button label="Edit proposal" icon="edit" variant="outline" small onPress={onEdit} /> : null}
     </Card>
   );
 }
@@ -153,6 +158,7 @@ export default function LeadProposals() {
   const [sheetError, setSheetError] = useState('');
   // "Email this proposal" sheet: which proposal it is for (null = closed).
   const [emailProposalId, setEmailProposalId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Proposal | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -300,6 +306,7 @@ export default function LeadProposals() {
               now={now}
               onError={flash}
               onEmail={() => setEmailProposalId(p._id)}
+              onEdit={lead.archivedAt ? undefined : () => setEditing(p)}
               onWhatsApp={() => sendWhatsApp(p._id)}
               sending={sendingId === p._id}
               hasMobile={!!lead.mobile}
@@ -315,6 +322,19 @@ export default function LeadProposals() {
             {toast}
           </AppText>
         </View>
+      ) : null}
+
+      {editing ? (
+        <ProposalEditor
+          key={editing._id}
+          proposal={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            flash('Proposal updated');
+            load();
+          }}
+        />
       ) : null}
 
       <Sheet visible={!!emailProposalId} onClose={() => setEmailProposalId(null)} title="Email this proposal">

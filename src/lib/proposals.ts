@@ -152,6 +152,11 @@ export async function saveProposal(leadId: string, serviceIds: string[], section
   });
 }
 
+/** PATCH /proposals/:id: replaces the text of a saved proposal. The public link shows the new text at once. */
+export function updateProposal(proposalId: string, aiContent: string) {
+  return api<Proposal>(`/proposals/${proposalId}`, { method: 'PATCH', body: { aiContent } });
+}
+
 /** Proposal HTML → readable plain text for the in-app preview. */
 export function htmlToText(html: string) {
   return html
